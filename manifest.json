@@ -1,0 +1,20 @@
+{
+  "name": "影界 Pro Studio",
+  "short_name": "影界Pro",
+  "description": "移动端专业剪辑工作台：多轨剪辑、示波器调色、实时FFT特效与无水印导出",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#08090d",
+  "theme_color": "#090a0f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,3018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="影界Pro" />
+  <meta name="theme-color" content="#090a0f" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" id="iosTouchIcon" sizes="180x180" href="./icon.svg" />
+  <title>影界 Pro Studio — 移动专业剪辑工作台</title>
+  <style>
+    :root {
+      --bg: #08090d;
+      --panel: #11131a;
+      --panel-2: #181b25;
+      --glass: rgba(20, 23, 34, 0.82);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f3f5fa;
+      --muted: #8b93a7;
+      --accent: #00e5ff;
+      --accent-2: #7c5cff;
+      --danger: #ff4d6d;
+      --warn: #ffb703;
+      --ok: #2ee59d;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+      font-family: inherit;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      font-size: 13px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      position: relative;
+    }
+
+    .topbar {
+      padding: calc(var(--safe-top) + 6px) 12px 6px;
+      height: calc(50px + var(--safe-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(12, 14, 20, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      gap: 6px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 6px; }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: 0.3px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.95); }
+    .btn.icon-btn { padding: 6px 8px; min-width: 30px; }
+    .btn.mini { padding: 4px 7px; font-size: 11px; border-radius: 7px; }
+    .btn.primary {
+      background: linear-gradient(135deg, #00d2ff, #6b5bff);
+      border: none; color: #fff;
+      box-shadow: 0 2px 12px rgba(0, 210, 255, 0.25);
+    }
+    .btn.purple {
+      background: linear-gradient(135deg, #7c5cff, #d946ef);
+      border: none; color: #fff;
+      box-shadow: 0 2px 12px rgba(124, 92, 255, 0.28);
+    }
+    .btn.danger { background: rgba(255, 77, 109, 0.16); border-color: rgba(255, 77, 109, 0.4); color: #ff7a92; }
+    .btn.ok { background: rgba(46, 229, 157, 0.16); border-color: rgba(46, 229, 157, 0.4); color: #5ef2b6; }
+    .btn.active { border-color: var(--accent); background: rgba(0, 229, 255, 0.14); color: var(--accent); }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 150px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #151926 0%, #07080c 100%);
+      overflow: hidden;
+      padding: 8px;
+      touch-action: none;
+    }
+
+    #stageCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      background: #000;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
+      display: block;
+    }
+
+    .stage-hud-left {
+      position: absolute; top: 8px; left: 10px;
+      display: flex; gap: 6px; flex-wrap: wrap; z-index: 6;
+    }
+    .stage-hud-right {
+      position: absolute; top: 8px; right: 10px;
+      z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+
+    .pill {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.accent { border-color: rgba(0, 229, 255, 0.45); color: var(--accent); }
+    .pill.job-live {
+      border-color: rgba(217, 70, 239, 0.65);
+      background: rgba(124, 92, 255, 0.25);
+      color: #f0abfc;
+      display: none;
+    }
+    .pill.job-live.show { display: inline-flex; align-items: center; gap: 5px; }
+
+    .timecode {
+      font-variant-numeric: tabular-nums;
+      background: rgba(0, 0, 0, 0.62);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #dfe6f6;
+    }
+
+    .scope-box {
+      position: absolute; bottom: 8px; right: 10px; width: 168px;
+      background: rgba(8, 10, 15, 0.88);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 5px; z-index: 8; display: none;
+    }
+    .scope-box.show { display: block; }
+    .scope-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    #scopeCanvas { width: 100%; height: 78px; display: block; background: #040508; border-radius: 4px; }
+
+    .transport {
+      height: 40px; padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      gap: 6px;
+    }
+    .transport-group { display: flex; align-items: center; gap: 6px; }
+    .zoom-wrap { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    .timeline-area {
+      height: 170px; background: #0c0e14;
+      position: relative; display: flex; flex-direction: column;
+      touch-action: none; overflow: hidden;
+    }
+    .timeline-scroll {
+      flex: 1; overflow-x: auto; overflow-y: hidden;
+      position: relative; -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    }
+    .timeline-inner { position: relative; height: 100%; min-width: 100%; padding-left: 18px; padding-right: 120px; }
+    .ruler { height: 22px; border-bottom: 1px solid var(--border); position: relative; background: #10131b; cursor: pointer; }
+    .ruler-tick { position: absolute; bottom: 0; width: 1px; height: 7px; background: rgba(255, 255, 255, 0.25); }
+    .ruler-tick.major { height: 12px; background: rgba(255, 255, 255, 0.5); }
+    .ruler-label {
+      position: absolute; top: 2px; font-size: 9px; color: var(--muted);
+      transform: translateX(3px); font-variant-numeric: tabular-nums; pointer-events: none;
+    }
+    .beat-dot {
+      position: absolute; bottom: 1px; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--warn); transform: translateX(-2.5px); pointer-events: none; box-shadow: 0 0 6px var(--warn);
+    }
+
+    .tracks-wrap { position: relative; padding: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+    .track-row { height: 30px; position: relative; background: rgba(255, 255, 255, 0.025); border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.04); }
+    .track-row.main-track { height: 39px; }
+    .track-tag {
+      position: sticky; left: 4px; top: 2px; display: inline-block; font-size: 9px;
+      color: rgba(255, 255, 255, 0.45); background: rgba(8, 9, 13, 0.72);
+      padding: 1px 5px; border-radius: 4px; z-index: 4; pointer-events: none;
+    }
+
+    .clip {
+      position: absolute; top: 2px; bottom: 2px; border-radius: 6px; padding: 3px 7px;
+      overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+      border: 1.5px solid rgba(255, 255, 255, 0.16); z-index: 2; transition: border-color 0.12s;
+    }
+    .clip.video { background: linear-gradient(90deg, #1b3b5c, #244a70); }
+    .clip.pip { background: linear-gradient(90deg, #432366, #5c2e8a); }
+    .clip.text { background: linear-gradient(90deg, #6b3b18, #8c4d1f); }
+    .clip.audio { background: linear-gradient(90deg, #134a3a, #176650); }
+    .clip.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(0, 229, 255, 0.28); z-index: 3; }
+    .clip-title { overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,0.7); position: relative; z-index: 2; }
+    .clip-badge { font-size: 9px; background: rgba(0,0,0,0.45); padding: 1px 4px; border-radius: 4px; margin-left: 4px; z-index: 2; }
+    .clip canvas.wave-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.45; pointer-events: none; }
+
+    .playhead {
+      position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff;
+      z-index: 10; pointer-events: none; box-shadow: 0 0 8px rgba(0, 229, 255, 0.9);
+    }
+    .playhead::before {
+      content: ""; position: absolute; top: 0; left: -5px; width: 12px; height: 12px;
+      background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    .drawer {
+      background: rgba(16, 18, 26, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-strong);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 15;
+    }
+    .drawer.open { max-height: 46dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .drawer-inner { padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .drawer-title { font-weight: 700; font-size: 13px; color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+    .field-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%; background: #0c0e14; border: 1px solid var(--border-strong);
+      border-radius: 8px; color: var(--text); padding: 7px 9px; font-size: 12px; outline: none;
+    }
+    .text-input:focus, .textarea-input:focus { border-color: var(--accent); }
+    .textarea-input { min-height: 80px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.45; }
+
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      flex: 0 0 auto; padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { border-color: var(--accent); background: rgba(0, 229, 255, 0.16); color: var(--accent); }
+
+    .fx-stack-list { display: flex; flex-direction: column; gap: 6px; }
+    .fx-stack-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 8px;
+      background: #0d1018; border: 1px solid var(--border);
+    }
+    .fx-stack-item.enabled { border-color: rgba(0, 229, 255, 0.42); background: rgba(0, 229, 255, 0.06); }
+    .fx-stack-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; cursor: pointer; }
+    .fx-toggle-dot {
+      width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0;
+      border: 1.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+      font-size: 10px; color: #05080f; font-weight: 800;
+    }
+    .fx-stack-item.enabled .fx-toggle-dot { background: var(--accent); border-color: var(--accent); }
+    .fx-stack-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fx-stack-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .ai-video-box {
+      border: 1px solid rgba(124, 92, 255, 0.35);
+      background: rgba(124, 92, 255, 0.07);
+      border-radius: 10px; padding: 9px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .i2v-preview {
+      display: flex; align-items: center; gap: 8px;
+      background: #0b0d14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 7px;
+    }
+    .i2v-preview img { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; background: #000; flex-shrink: 0; }
+    .video-job-panel {
+      background: #0b0d14; border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .dock {
+      padding: 6px 6px calc(var(--safe-bottom) + 6px);
+      background: rgba(10, 12, 18, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; z-index: 20;
+    }
+    .dock-item {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 5px 2px; border-radius: 8px; font-size: 10px; font-weight: 600; cursor: pointer;
+    }
+    .dock-item span.ico { font-size: 16px; line-height: 1; }
+    .dock-item.active { color: var(--accent); background: rgba(0, 229, 255, 0.1); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto;
+      background: #12151f; border: 1px solid var(--border-strong); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+    .diag-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 10px; background: #0b0d13; border-radius: 8px; border: 1px solid var(--border); font-size: 12px;
+    }
+    .badge-ok { color: var(--ok); font-weight: 700; }
+    .badge-warn { color: var(--warn); font-weight: 700; }
+    .badge-err { color: var(--danger); font-weight: 700; }
+    .progress-bar { width: 100%; height: 9px; border-radius: 999px; background: #090b10; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.15s linear; }
+
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 56px); left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(18, 22, 34, 0.95); border: 1px solid var(--accent); color: #fff;
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 80;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hint-box {
+      font-size: 11px; line-height: 1.5; color: var(--muted);
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .hidden-input { display: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo-dot"></div>
+      <div class="brand-title">影界 Pro</div>
+      <button class="btn icon-btn" id="btnRatio" title="切换画幅">9:16</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn icon-btn" id="btnUndo" title="撤销">↶</button>
+      <button class="btn icon-btn" id="btnRedo" title="重做">↷</button>
+      <button class="btn icon-btn" id="btnSettings" title="云端网关与体检">⚙</button>
+      <button class="btn primary" id="btnOpenExport">导出</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="stage-hud-left">
+      <button class="pill accent" id="btnDemo">✨ 生成演示片</button>
+      <button class="pill" id="btnScopeToggle">📊 示波器</button>
+      <button class="pill" id="btnSaveDraft">💾 存草稿</button>
+      <button class="pill job-live" id="btnJobHud">🎬 AI视频渲染中...</button>
+    </div>
+    <div class="stage-hud-right">
+      <div class="timecode" id="timecodeDisplay">00:00.0 / 00:00.0</div>
+    </div>
+    <canvas id="stageCanvas" width="720" height="1280"></canvas>
+    <div class="scope-box" id="scopeBox">
+      <div class="scope-head">
+        <span>达芬奇实时示波器</span>
+        <span id="scopeModeLabel">波形+RGB</span>
+      </div>
+      <canvas id="scopeCanvas" width="160" height="78"></canvas>
+    </div>
+  </main>
+
+  <section class="transport">
+    <div class="transport-group">
+      <button class="btn primary" id="btnPlay">▶ 播放</button>
+      <button class="btn" id="btnSplit">✂ 分割</button>
+      <button class="btn danger" id="btnDelete">删除</button>
+    </div>
+    <div class="zoom-wrap">
+      <span>缩放</span>
+      <input type="range" id="zoomSlider" min="25" max="160" value="65" style="width:76px" />
+    </div>
+  </section>
+
+  <section class="timeline-area">
+    <div class="timeline-scroll" id="timelineScroll">
+      <div class="timeline-inner" id="timelineInner">
+        <div class="ruler" id="timelineRuler"></div>
+        <div class="tracks-wrap">
+          <div class="track-row main-track" id="trackVideo"><span class="track-tag">主轨</span></div>
+          <div class="track-row" id="trackPip"><span class="track-tag">画中画</span></div>
+          <div class="track-row" id="trackText"><span class="track-tag">字幕</span></div>
+          <div class="track-row" id="trackAudio"><span class="track-tag">音频</span></div>
+        </div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="drawer" id="toolDrawer">
+    <div class="drawer-inner" id="drawerContent"></div>
+  </section>
+
+  <nav class="dock">
+    <button class="dock-item" data-tab="media"><span class="ico">🎬</span><span>素材</span></button>
+    <button class="dock-item" data-tab="edit"><span class="ico">✂️</span><span>剪辑</span></button>
+    <button class="dock-item" data-tab="color"><span class="ico">🎨</span><span>调色</span></button>
+    <button class="dock-item" data-tab="fx"><span class="ico">✨</span><span>特效</span></button>
+    <button class="dock-item" data-tab="text"><span class="ico">🔤</span><span>字幕</span></button>
+    <button class="dock-item" data-tab="audio"><span class="ico">🎵</span><span>音频</span></button>
+    <button class="dock-item" data-tab="ai"><span class="ico">🤖</span><span>AI/模板</span></button>
+  </nav>
+</div>
+
+<input type="file" id="inputMainMedia" class="hidden-input" accept="video/*,image/*" multiple />
+<input type="file" id="inputPipMedia" class="hidden-input" accept="video/*,image/*" />
+<input type="file" id="inputAudioMedia" class="hidden-input" accept="audio/*,video/*" />
+<input type="file" id="inputLutFile" class="hidden-input" accept=".cube,.txt" />
+<input type="file" id="inputTemplateJson" class="hidden-input" accept=".json,application/json" />
+<input type="file" id="inputI2vRef" class="hidden-input" accept="image/*" />
+
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>导出无水印成片</span>
+      <button class="btn icon-btn" id="btnCloseExport">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-row"><span>清晰度</span></label>
+        <select class="select-input" id="exportRes">
+          <option value="720" selected>720P 高清（手机推荐）</option>
+          <option value="1080">1080P 超清</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-row"><span>帧率</span></label>
+        <select class="select-input" id="exportFps">
+          <option value="30" selected>30 fps（最稳）</option>
+          <option value="60">60 fps（丝滑）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-row"><span>导出引擎策略</span></label>
+      <select class="select-input" id="exportEngine">
+        <option value="auto" selected>⚡ 自动优选（WebCodecs 离线加速 → 自动兜底）</option>
+        <option value="webcodecs">🚀 强制 WebCodecs + mp4-muxer 离线极速</option>
+        <option value="mediarecorder">🛡 MediaRecorder 实时录制兜底</option>
+      </select>
+    </div>
+    <div class="hint-box" id="exportCodecInfo">正在检测当前设备 WebCodecs 硬件编码能力...</div>
+    <div id="exportProgressWrap" style="display:none;flex-direction:column;gap:6px;">
+      <div class="field-row"><span id="exportStatusText">准备渲染...</span><strong id="exportPercent">0%</strong></div>
+      <div class="progress-bar"><div class="progress-fill" id="exportProgressFill"></div></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn mini danger" id="btnCancelExport">取消导出</button>
+      </div>
+    </div>
+    <div id="exportResultWrap" style="display:none;flex-direction:column;gap:8px;">
+      <video id="exportPreviewVideo" controls playsinline webkit-playsinline style="width:100%;max-height:220px;border-radius:10px;background:#000;"></video>
+      <div class="field-row"><span id="exportFileMeta" style="color:var(--ok);font-weight:600;">成片已就绪</span></div>
+      <div class="grid-2">
+        <button class="btn primary" id="btnShareToPhotos">📱 保存到相册</button>
+        <button class="btn ok" id="btnDownloadFile">⬇ 直接下载</button>
+      </div>
+      <div class="hint-box">iPhone 点「保存到相册」后会弹出系统共享菜单，点击菜单里的「存储视频」即可直接写入相册。</div>
+    </div>
+    <button class="btn primary" id="btnStartExport">🚀 开始合成导出</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>云端 AI 网关与设备体检</span>
+      <button class="btn icon-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div style="font-weight:700;font-size:12px;color:var(--accent);">1. Cloudflare Worker 网关配置</div>
+    <div class="field">
+      <label class="field-row"><span>Worker 地址（部署后粘贴）</span></label>
+      <input class="text-input" id="cfgWorkerUrl" placeholder="https://your-worker.yourname.workers.dev" />
+    </div>
+    <div class="field">
+      <label class="field-row"><span>访问令牌（可选 X-Auth-Token）</span></label>
+      <input class="text-input" id="cfgWorkerToken" type="password" placeholder="与 Worker 环境变量 ACCESS_TOKEN 一致" />
+    </div>
+    <div class="grid-2">
+      <button class="btn primary" id="btnSaveWorkerCfg">保存配置</button>
+      <button class="btn" id="btnTestWorker">测试连接</button>
+    </div>
+
+    <div style="font-weight:700;font-size:12px;color:var(--accent);margin-top:4px;">2. 当前设备硬件与导出自检</div>
+    <div id="diagList" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+    <div style="font-weight:700;font-size:12px;color:var(--accent);margin-top:4px;">3. 草稿管理（IndexedDB）</div>
+    <div class="grid-2">
+      <button class="btn" id="btnLoadDraft">📂 恢复上次草稿</button>
+      <button class="btn danger" id="btnClearDraft">🗑 清空当前工程</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const uid = (p = 'c') => p + '_' + Math.random().toString(36).slice(2, 9);
+  const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  function showToast(msg, ms = 2500) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const d = Math.floor((sec % 1) * 10);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`;
+  }
+
+  const RATIOS = {
+    '9:16': { w: 720, h: 1280, sfSize: '720x1280' },
+    '16:9': { w: 1280, h: 720, sfSize: '1280x720' },
+    '1:1':  { w: 960, h: 960, sfSize: '960x960' }
+  };
+
+  const COLOR_PRESETS = {
+    none:   { name: '原片', b: 0, c: 0, s: 0, t: 0, v: 0, g: 0 },
+    cinema: { name: '电影青橙', b: -4, c: 18, s: 14, t: 16, v: 32, g: 10 },
+    fuji:   { name: '富士胶片', b: 4, c: 12, s: 8, t: -10, v: 18, g: 14 },
+    gold:   { name: '黑金质感', b: -10, c: 28, s: -15, t: 22, v: 42, g: 12 },
+    cyber:  { name: '赛博霓虹', b: 2, c: 24, s: 35, t: -25, v: 26, g: 8 },
+    fresh:  { name: '日系清新', b: 10, c: -5, s: -8, t: -14, v: 8, g: 0 },
+    warm:   { name: '复古暖调', b: 0, c: 10, s: 12, t: 28, v: 28, g: 18 },
+    mono:   { name: '黑白大师', b: 0, c: 30, s: -100, t: 0, v: 36, g: 20 }
+  };
+
+  const FX_PRESETS = {
+    none: '无特效',
+    glitch: 'RGB 故障风',
+    scanline: '复古扫描线',
+    glow: '柔光漫射',
+    mirror: '分屏镜像',
+    zoomPulse: '律动呼吸'
+  };
+
+  const TRANSITIONS = {
+    none: '无转场',
+    dissolve: '平滑叠化',
+    flash: '闪白转场',
+    fadeBlack: '闪黑转场',
+    slide: '推拉切入'
+  };
+
+  const VOICE_FX = {
+    normal: '原声',
+    radio: '电台磁性',
+    phone: '电话听筒',
+    bright: '清亮人声',
+    echo: '空间回响'
+  };
+
+  const REAL_FFT_SAMPLE_CODE = `// 真实音频 FFT 驱动：bass(低频鼓点) mid(人声) treble(高频) norm(256段频谱)
+const u = Math.min(w, h);
+const bass = audio.bass;
+const mid = audio.mid;
+const treble = audio.treble;
+
+ctx.globalCompositeOperation = 'screen';
+
+const hue = (190 + t * 24 + bass * 90) % 360;
+const glow = ctx.createRadialGradient(w * 0.5, h * 0.5, u * (0.24 - bass * 0.06), w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+glow.addColorStop(0, 'rgba(0,0,0,0)');
+glow.addColorStop(0.68, \`hsla(\${hue},100%,56%,\${(0.05 + bass * 0.24).toFixed(3)})\`);
+glow.addColorStop(1, \`hsla(\${(hue + 85) % 360},100%,54%,\${(0.14 + bass * 0.48).toFixed(3)})\`);
+ctx.fillStyle = glow;
+ctx.fillRect(0, 0, w, h);
+
+const ringR = u * (0.16 + bass * 0.14 + mid * 0.05);
+ctx.strokeStyle = \`hsla(\${hue},100%,68%,\${(0.28 + bass * 0.65).toFixed(2)})\`;
+ctx.lineWidth = 2.5 + bass * 9;
+ctx.beginPath();
+ctx.arc(w * 0.5, h * 0.45, ringR, 0, Math.PI * 2);
+ctx.stroke();
+
+const bars = 36;
+const areaW = w * 0.84;
+const startX = (w - areaW) / 2;
+const baseY = h * 0.92;
+const step = areaW / bars;
+for (let i = 0; i < bars; i++) {
+  const binIdx = Math.min(audio.norm.length - 1, Math.floor(Math.pow(i / bars, 1.55) * 96));
+  const val = audio.norm[binIdx] || 0;
+  const bh = Math.max(5, val * u * 0.22);
+  const bx = startX + i * step + step * 0.18;
+  const bw = Math.max(3, step * 0.62);
+  const grad = ctx.createLinearGradient(bx, baseY - bh, bx, baseY);
+  grad.addColorStop(0, \`hsla(\${(hue + i * 3) % 360},100%,70%,0.95)\`);
+  grad.addColorStop(1, \`hsla(\${hue},100%,52%,0.32)\`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(bx, baseY - bh, bw, bh);
+}`;
+
+  const FX_STORAGE_KEY = 'yj_custom_fx_v2';
+  const mediaRuntime = new Map();
+  const compiledFxMap = new Map();
+
+  const state = {
+    ratio: '9:16',
+    currentTime: 0,
+    zoom: 65,
+    playing: false,
+    exporting: false,
+    exportAbort: false,
+    selectedId: null,
+    activeTab: null,
+    showScope: false,
+    beats: [],
+    lut: null,
+    customFxList: [],
+    editingFxId: null,
+    clips: [],
+    aiPrompt: '',
+    i2vImage: null,
+    videoJob: {
+      active: false, aborted: false, requestId: '', mode: 't2v',
+      statusText: '', progress: 0, startedAt: 0, timerId: null
+    },
+    workerUrl: localStorage.getItem('yj_worker_url') || '',
+    workerToken: localStorage.getItem('yj_worker_token') || ''
+  };
+
+  function compileCustomFx(code) {
+    return new Function('ctx', 'w', 'h', 't', 'audio', code);
+  }
+
+  function saveCustomFxStorage() {
+    try {
+      const payload = state.customFxList.map(({ id, name, code, enabled }) => ({ id, name, code, enabled }));
+      localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      showToast('本地存储空间受限，自定义特效仅在当前会话生效');
+    }
+  }
+
+  function loadCustomFxStorage() {
+    try {
+      const raw = localStorage.getItem(FX_STORAGE_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          state.customFxList = [];
+          compiledFxMap.clear();
+          for (const item of list) {
+            if (!item || typeof item.code !== 'string') continue;
+            const id = item.id || uid('cfx');
+            try {
+              compiledFxMap.set(id, compileCustomFx(item.code));
+              state.customFxList.push({ id, name: String(item.name || '未命名特效').slice(0, 24), code: item.code, enabled: Boolean(item.enabled) });
+            } catch (_) {
+              state.customFxList.push({ id, name: String(item.name || '语法异常特效').slice(0, 24), code: item.code, enabled: false });
+            }
+          }
+          return;
+        }
+      }
+    } catch (_) {}
+
+    const demoId = 'cfx_fft_default';
+    try {
+      compiledFxMap.set(demoId, compileCustomFx(REAL_FFT_SAMPLE_CODE));
+      state.customFxList = [{ id: demoId, name: '🎵 真音频FFT光环频谱', code: REAL_FFT_SAMPLE_CODE, enabled: false }];
+      saveCustomFxStorage();
+    } catch (_) {}
+  }
+
+  const historyStack = { past: [], future: [] };
+  function snapshot() {
+    const snap = JSON.stringify({ ratio: state.ratio, beats: state.beats, clips: state.clips });
+    if (historyStack.past[historyStack.past.length - 1] !== snap) {
+      historyStack.past.push(snap);
+      if (historyStack.past.length > 40) historyStack.past.shift();
+      historyStack.future.length = 0;
+    }
+    updateUndoBtns();
+  }
+
+  function applySnapshot(snapStr) {
+    const data = JSON.parse(snapStr);
+    state.ratio = data.ratio || '9:16';
+    state.beats = data.beats || [];
+    state.clips = data.clips || [];
+    if (!state.clips.find(c => c.id === state.selectedId)) state.selectedId = state.clips[0]?.id || null;
+    syncCanvasRatio(); renderTimeline(); renderDrawer(); renderFrame(state.currentTime); updateUndoBtns();
+  }
+
+  function updateUndoBtns() {
+    $('btnUndo').disabled = historyStack.past.length <= 1;
+    $('btnRedo').disabled = historyStack.future.length === 0;
+  }
+
+  const DB_NAME = 'YingJieProDB_v1';
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts');
+          if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  async function saveDraftToIDB() {
+    try {
+      const db = await openDB();
+      const assetsMeta = [], blobEntries = [];
+      for (const [id, m] of mediaRuntime.entries()) {
+        assetsMeta.push({ id, type: m.type, name: m.name, duration: m.duration, w: m.w, h: m.h, sceneId: m.sceneId || null });
+        if (m.blob && m.blob.size < 80 * 1024 * 1024) blobEntries.push([id, m.blob]);
+      }
+      const tx = db.transaction(['drafts', 'blobs'], 'readwrite');
+      tx.objectStore('drafts').put({ savedAt: Date.now(), ratio: state.ratio, beats: state.beats, clips: state.clips, assetsMeta }, 'latest');
+      const bStore = tx.objectStore('blobs');
+      for (const [id, blob] of blobEntries) bStore.put(blob, id);
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      saveCustomFxStorage();
+      showToast('工程草稿与特效库已保存');
+    } catch (_) {
+      showToast('草稿保存失败（可能处于无痕模式或空间不足）');
+    }
+  }
+
+  async function loadDraftFromIDB() {
+    try {
+      const db = await openDB();
+      const tx = db.transaction(['drafts', 'blobs'], 'readonly');
+      const draft = await new Promise((res) => {
+        const r = tx.objectStore('drafts').get('latest');
+        r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+      });
+      if (!draft) { showToast('本地暂无已保存草稿'); return; }
+      for (const meta of (draft.assetsMeta || [])) {
+        if (meta.type === 'procedural') { mediaRuntime.set(meta.id, { ...meta }); continue; }
+        const blob = await new Promise((res) => {
+          const r = tx.objectStore('blobs').get(meta.id);
+          r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+        });
+        if (blob) await registerBlobAsset(blob, meta.type, meta.name, meta.id);
+      }
+      state.ratio = draft.ratio || '9:16'; state.beats = draft.beats || []; state.clips = draft.clips || [];
+      state.currentTime = 0; state.selectedId = state.clips[0]?.id || null;
+      syncCanvasRatio(); snapshot(); renderTimeline(); renderDrawer(); renderFrame(0);
+      showToast('已恢复上次草稿');
+    } catch (_) { showToast('恢复草稿失败'); }
+  }
+
+  let audioCtx = null, masterBus = null, analyserNode = null, monitorGain = null, exportAudioDest = null;
+  let activeAudioNodes = [];
+  const FFT_SIZE = 512;
+  const FFT_BINS = FFT_SIZE / 2;
+  const fftByteBuf = new Uint8Array(FFT_BINS);
+  const fftNormBuf = new Float32Array(FFT_BINS);
+  const audioFrameData = { bins: fftByteBuf, norm: fftNormBuf, bass: 0, mid: 0, treble: 0, energy: 0, peak: 0, isLive: false };
+
+  const HANN_WIN = new Float32Array(FFT_SIZE);
+  const BIT_REV = new Uint16Array(FFT_SIZE);
+  for (let i = 0; i < FFT_SIZE; i++) {
+    HANN_WIN[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FFT_SIZE - 1)));
+    let x = i, rev = 0;
+    for (let b = 0; b < 9; b++) { rev = (rev << 1) | (x & 1); x >>= 1; }
+    BIT_REV[i] = rev;
+  }
+  const fftRe = new Float32Array(FFT_SIZE);
+  const fftIm = new Float32Array(FFT_SIZE);
+  const offlinePrevNorm = new Float32Array(FFT_BINS);
+
+  function computeOfflineAudioSnapshot(pcmMono, sampleRate, t) {
+    if (!pcmMono || !pcmMono.length) {
+      fftByteBuf.fill(0); fftNormBuf.fill(0);
+      audioFrameData.bass = audioFrameData.mid = audioFrameData.treble = audioFrameData.energy = audioFrameData.peak = 0;
+      audioFrameData.isLive = false;
+      return audioFrameData;
+    }
+
+    const startIdx = Math.max(0, Math.floor(t * sampleRate) - (FFT_SIZE >> 1));
+    for (let i = 0; i < FFT_SIZE; i++) {
+      const s = (startIdx + i < pcmMono.length) ? pcmMono[startIdx + i] : 0;
+      fftRe[BIT_REV[i]] = s * HANN_WIN[i];
+      fftIm[BIT_REV[i]] = 0;
+    }
+
+    for (let len = 2; len <= FFT_SIZE; len <<= 1) {
+      const half = len >> 1;
+      const ang = (-2 * Math.PI) / len;
+      const wStepRe = Math.cos(ang), wStepIm = Math.sin(ang);
+      for (let i = 0; i < FFT_SIZE; i += len) {
+        let wRe = 1, wIm = 0;
+        for (let j = 0; j < half; j++) {
+          const uIdx = i + j, vIdx = uIdx + half;
+          const tRe = fftRe[vIdx] * wRe - fftIm[vIdx] * wIm;
+          const tIm = fftRe[vIdx] * wIm + fftIm[vIdx] * wRe;
+          fftRe[vIdx] = fftRe[uIdx] - tRe;
+          fftIm[vIdx] = fftIm[uIdx] - tIm;
+          fftRe[uIdx] += tRe;
+          fftIm[uIdx] += tIm;
+          const nextWRe = wRe * wStepRe - wIm * wStepIm;
+          wIm = wRe * wStepIm + wIm * wStepRe;
+          wRe = nextWRe;
+        }
+      }
+    }
+
+    let bassSum = 0, midSum = 0, trebleSum = 0, totalSum = 0, peak = 0;
+    const smooth = 0.65;
+    for (let i = 0; i < FFT_BINS; i++) {
+      const mag = Math.hypot(fftRe[i], fftIm[i]) / (FFT_SIZE * 0.5);
+      const db = 20 * Math.log10(mag + 1e-6);
+      const rawNorm = clamp((db + 88) / 70, 0, 1);
+      const v = offlinePrevNorm[i] * smooth + rawNorm * (1 - smooth);
+      offlinePrevNorm[i] = v;
+      fftNormBuf[i] = v;
+      fftByteBuf[i] = Math.round(v * 255);
+      if (v > peak) peak = v;
+      totalSum += v;
+      if (i <= 4) bassSum += v;
+      else if (i <= 26) midSum += v;
+      else if (i <= 95) trebleSum += v;
+    }
+
+    audioFrameData.bass = clamp(bassSum / 5, 0, 1);
+    audioFrameData.mid = clamp(midSum / 22, 0, 1);
+    audioFrameData.treble = clamp(trebleSum / 69, 0, 1);
+    audioFrameData.energy = clamp(totalSum / 96, 0, 1);
+    audioFrameData.peak = clamp(peak, 0, 1);
+    audioFrameData.isLive = true;
+    return audioFrameData;
+  }
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterBus = audioCtx.createGain(); masterBus.gain.value = 1.0;
+      analyserNode = audioCtx.createAnalyser(); analyserNode.fftSize = FFT_SIZE; analyserNode.smoothingTimeConstant = 0.76;
+      monitorGain = audioCtx.createGain(); monitorGain.gain.value = 1.0;
+      exportAudioDest = audioCtx.createMediaStreamDestination();
+      masterBus.connect(analyserNode);
+      analyserNode.connect(exportAudioDest);
+      analyserNode.connect(monitorGain);
+      monitorGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function sampleAudioSpectrum(t) {
+    if (state.playing && analyserNode) {
+      analyserNode.getByteFrequencyData(fftByteBuf);
+      let bassSum = 0, midSum = 0, trebleSum = 0, totalSum = 0, peak = 0;
+      for (let i = 0; i < FFT_BINS; i++) {
+        const v = fftByteBuf[i] / 255;
+        fftNormBuf[i] = v;
+        if (v > peak) peak = v;
+        totalSum += v;
+        if (i <= 4) bassSum += v;
+        else if (i <= 26) midSum += v;
+        else if (i <= 95) trebleSum += v;
+      }
+      audioFrameData.bass = clamp(bassSum / 5, 0, 1);
+      audioFrameData.mid = clamp(midSum / 22, 0, 1);
+      audioFrameData.treble = clamp(trebleSum / 69, 0, 1);
+      audioFrameData.energy = clamp(totalSum / 96, 0, 1);
+      audioFrameData.peak = clamp(peak, 0, 1);
+      audioFrameData.isLive = true;
+      return audioFrameData;
+    }
+
+    let est = 0;
+    for (const clip of state.clips) {
+      if (clip.track !== 'audio') continue;
+      if (t >= clip.start && t < clip.start + clip.duration) {
+        const m = mediaRuntime.get(clip.assetId);
+        if (m && m.peaks && m.duration > 0) {
+          const local = clamp((t - clip.start) * clip.speed + clip.trimIn, 0, m.duration);
+          const idx = clamp(Math.floor((local / m.duration) * (m.peaks.length - 1)), 0, m.peaks.length - 1);
+          est = Math.max(est, m.peaks[idx] * clamp(clip.volume ?? 1, 0, 1.5));
+        }
+      }
+    }
+    for (let i = 0; i < FFT_BINS; i++) {
+      const v = clamp(est * Math.exp(-i / 36) * (0.65 + 0.35 * Math.sin(i * 0.4 + t * 5)), 0, 1);
+      fftNormBuf[i] = v; fftByteBuf[i] = Math.round(v * 255);
+    }
+    audioFrameData.bass = clamp(est * 0.9, 0, 1);
+    audioFrameData.mid = clamp(est * 0.62, 0, 1);
+    audioFrameData.treble = clamp(est * 0.38, 0, 1);
+    audioFrameData.energy = clamp(est * 0.65, 0, 1);
+    audioFrameData.peak = clamp(est, 0, 1);
+    audioFrameData.isLive = false;
+    return audioFrameData;
+  }
+
+  function stopScheduledAudio() {
+    for (const node of activeAudioNodes) {
+      try { node.stop && node.stop(); } catch (_) {}
+      try { node.disconnect && node.disconnect(); } catch (_) {}
+    }
+    activeAudioNodes = [];
+    for (const m of mediaRuntime.values()) {
+      if (m.type === 'video' && m.el) { try { m.el.pause(); } catch (_) {} }
+    }
+  }
+
+  function computePeaks(audioBuffer, count = 160) {
+    const ch = audioBuffer.getChannelData(0), step = Math.max(1, Math.floor(ch.length / count)), peaks = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      let max = 0; const start = i * step, end = Math.min(ch.length, start + step);
+      for (let j = start; j < end; j += 8) { const a = Math.abs(ch[j]); if (a > max) max = a; }
+      peaks[i] = max;
+    }
+    return peaks;
+  }
+
+  function detectBeatsFromBuffer(audioBuffer, offsetSec = 0) {
+    const sr = audioBuffer.sampleRate, data = audioBuffer.getChannelData(0), winSize = Math.floor(sr * 0.05), energies = [];
+    for (let i = 0; i < data.length; i += winSize) {
+      let sum = 0; const end = Math.min(data.length, i + winSize);
+      for (let j = i; j < end; j += 4) sum += data[j] * data[j];
+      energies.push(sum / Math.max(1, (end - i) / 4));
+    }
+    const beats = []; let lastBeat = -1;
+    for (let i = 4; i < energies.length - 2; i++) {
+      let localAvg = 0; for (let k = i - 4; k < i; k++) localAvg += energies[k];
+      localAvg /= 4; const t = i * 0.05;
+      if (energies[i] > localAvg * 1.65 && energies[i] > 0.008 && (t - lastBeat) >= 0.38) {
+        beats.push(Number((offsetSec + t).toFixed(2))); lastBeat = t;
+      }
+    }
+    return beats;
+  }
+
+  function encodeWavMono(samples, sampleRate) {
+    const buffer = new ArrayBuffer(44 + samples.length * 2), view = new DataView(buffer);
+    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); writeStr(8, 'WAVE');
+    writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeStr(36, 'data'); view.setUint32(40, samples.length * 2, true);
+    let offset = 44;
+    for (let i = 0; i < samples.length; i++, offset += 2) {
+      const s = clamp(samples[i], -1, 1);
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  function createDefaultClip(overrides) {
+    return Object.assign({
+      id: uid('clip'), track: 'video', assetId: null, name: '未命名片段',
+      start: 0, duration: 4, trimIn: 0, speed: 1, volume: 1, fadeIn: 0, fadeOut: 0, voiceFx: 'normal',
+      transform: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 },
+      kf: { enabled: false, startScale: 1, endScale: 1.15, startX: 0, endX: 0, easing: 'easeInOut' },
+      color: { preset: 'none', b: 0, c: 0, s: 0, t: 0, v: 0, g: 0, beauty: 0 },
+      fx: 'none', transition: 'none',
+      chroma: { enabled: false, color: '#00ff00', similarity: 0.32, smoothness: 0.12 },
+      text: { content: '双击或下方编辑字幕', size: 46, color: '#ffffff', stroke: '#000000', bg: 'rgba(0,0,0,0.45)', y: 0.78, anim: 'karaoke' }
+    }, overrides);
+  }
+
+  async function registerBlobAsset(blob, forceType, fileName, fixedId = null) {
+    const id = fixedId || uid('ast'), url = URL.createObjectURL(blob), name = fileName || '素材';
+    if (forceType === 'image') {
+      const img = new Image(); img.decoding = 'async';
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const asset = { id, type: 'image', name, el: img, blob, url, duration: 4, w: img.naturalWidth, h: img.naturalHeight };
+      mediaRuntime.set(id, asset); return asset;
+    }
+    if (forceType === 'video') {
+      const video = document.createElement('video');
+      video.src = url; video.playsInline = true;
+      video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', '');
+      video.preload = 'auto'; video.muted = true;
+      await new Promise((res, rej) => {
+        const timer = setTimeout(() => res(), 6000);
+        video.onloadedmetadata = () => { clearTimeout(timer); res(); };
+        video.onerror = (e) => { clearTimeout(timer); rej(e); };
+      });
+      video.muted = false;
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 5;
+      const asset = { id, type: 'video', name, el: video, blob, url, duration: dur, w: video.videoWidth || 720, h: video.videoHeight || 1280 };
+      mediaRuntime.set(id, asset); return asset;
+    }
+    if (forceType === 'audio') {
+      const ctx = ensureAudioCtx();
+      const audioBuffer = await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0));
+      const asset = { id, type: 'audio', name, blob, url, audioBuffer, peaks: computePeaks(audioBuffer, 160), duration: audioBuffer.duration };
+      mediaRuntime.set(id, asset); return asset;
+    }
+    return null;
+  }
+
+  function getTrackEnd(trackName) {
+    return state.clips.filter(c => c.track === trackName).reduce((max, c) => Math.max(max, c.start + c.duration), 0);
+  }
+  function getTotalDuration() {
+    return Math.max(state.clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0), 0);
+  }
+
+  function compressSourceToDataUrl(source, maxEdge = 1280, quality = 0.86) {
+    const sw = source.naturalWidth || source.width || 720;
+    const sh = source.naturalHeight || source.height || 1280;
+    const scale = Math.min(1, maxEdge / Math.max(sw, sh));
+    const c = document.createElement('canvas');
+    c.width = Math.max(64, Math.round(sw * scale));
+    c.height = Math.max(64, Math.round(sh * scale));
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', quality);
+  }
+
+  async function generateDemoProject() {
+    ensureAudioCtx(); stopPlayback();
+    state.clips = []; state.beats = []; state.lut = null;
+
+    const sr = 22050, dur = 12, samples = new Float32Array(sr * dur);
+    const notes = [220, 261.63, 329.63, 392.0, 293.66, 349.23, 440, 329.63];
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / sr, beatPos = t % 0.5;
+      const kick = Math.sin(2 * Math.PI * (140 * Math.exp(-beatPos * 26) + 45) * beatPos) * Math.exp(-beatPos * 20) * 0.62;
+      const hat = (Math.random() * 2 - 1) * Math.exp(-((t + 0.25) % 0.5) * 42) * 0.16;
+      const freq = notes[Math.floor(t / 1.5) % notes.length];
+      const synth = (Math.sin(2 * Math.PI * freq * t) * 0.2 + Math.sin(2 * Math.PI * freq * 1.5 * t) * 0.1) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2 * t));
+      samples[i] = clamp(kick + hat + synth, -0.95, 0.95);
+    }
+    const audioAsset = await registerBlobAsset(encodeWavMono(samples, sr), 'audio', '电子踩点BGM.wav');
+
+    const scenes = [
+      { id: 'demo_s1', name: '赛博霓虹夜景', duration: 4, sceneId: 'cyber' },
+      { id: 'demo_s2', name: '日落海浪光影', duration: 4, sceneId: 'sunset' },
+      { id: 'demo_s3', name: '极简潮流片尾', duration: 4, sceneId: 'minimal' }
+    ];
+    scenes.forEach((s, idx) => {
+      mediaRuntime.set(s.id, { id: s.id, type: 'procedural', name: s.name, duration: s.duration, sceneId: s.sceneId, w: 720, h: 1280 });
+      state.clips.push(createDefaultClip({
+        track: 'video', assetId: s.id, name: s.name, start: idx * 4, duration: 4,
+        transition: idx > 0 ? (idx === 1 ? 'dissolve' : 'flash') : 'none',
+        kf: { enabled: true, startScale: 1.0, endScale: 1.12, startX: 0, endX: 0, easing: 'easeInOut' }
+      }));
+    });
+
+    state.clips.push(createDefaultClip({ track: 'audio', assetId: audioAsset.id, name: '电子踩点BGM', start: 0, duration: 12, fadeIn: 0.4, fadeOut: 1.0 }));
+    state.beats = detectBeatsFromBuffer(audioAsset.audioBuffer, 0);
+
+    [
+      { start: 0.2, duration: 3.6, content: 'WebCodecs 离线极速 MP4 引擎' },
+      { start: 4.2, duration: 3.6, content: '多层特效 + 真FFT频谱同步烧录' },
+      { start: 8.2, duration: 3.6, content: '零水印极速直出保存到相册' }
+    ].forEach((sb, i) => {
+      state.clips.push(createDefaultClip({
+        track: 'text', name: '字幕 ' + (i + 1), start: sb.start, duration: sb.duration,
+        text: { content: sb.content, size: 42, color: '#ffffff', stroke: '#000000', bg: 'rgba(0,0,0,0.52)', y: 0.78, anim: 'karaoke' }
+      }));
+    });
+
+    const fftItem = state.customFxList.find(f => f.id === 'cfx_fft_default');
+    if (fftItem) { fftItem.enabled = true; saveCustomFxStorage(); }
+
+    state.currentTime = 0; state.selectedId = state.clips[0].id;
+    snapshot(); renderTimeline(); renderDrawer(); renderFrame(0);
+    showToast('演示片已就绪（点右上角「导出」体验 WebCodecs 离线加速）');
+  }
+
+  function drawProceduralScene(ctx, sceneId, w, h, localT) {
+    if (sceneId === 'cyber') {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#09071a'); grad.addColorStop(0.5, '#191042'); grad.addColorStop(1, '#082c3e');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)'; ctx.lineWidth = 2;
+      const horizon = h * 0.56;
+      for (let i = -8; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(w * 0.5 + i * 32, horizon); ctx.lineTo(w * 0.5 + i * 190, h); ctx.stroke(); }
+      for (let r = 0; r < 10; r++) {
+        const y = horizon + Math.pow(((r + (localT * 1.5) % 1) / 10), 2) * (h - horizon);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      const pulse = 1 + 0.08 * Math.sin(localT * Math.PI * 4);
+      ctx.save(); ctx.translate(w * 0.5, h * 0.36); ctx.scale(pulse, pulse);
+      ctx.strokeStyle = '#ff2a85'; ctx.lineWidth = 10; ctx.shadowColor = '#ff2a85'; ctx.shadowBlur = 28;
+      ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) * 0.19, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    } else if (sceneId === 'sunset') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#1e133b'); grad.addColorStop(0.45, '#d64564'); grad.addColorStop(0.75, '#f49d52'); grad.addColorStop(1, '#12182b');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.44 + Math.sin(localT) * 10, Math.min(w, h) * 0.16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(14, 24, 48, 0.72)'; ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.45)';
+      for (let i = 0; i < 14; i++) {
+        const y = h * 0.6 + i * (h * 0.028), bw = (180 - i * 8) + Math.sin(localT * 5 + i) * 26;
+        ctx.fillRect(w * 0.5 - bw / 2, y, bw, 4);
+      }
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#0d111a'); grad.addColorStop(1, '#182438');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) {
+        const ang = localT * 0.8 + i * (Math.PI / 3);
+        const cx = w * 0.5 + Math.cos(ang) * w * 0.22, cy = h * 0.44 + Math.sin(ang) * h * 0.14;
+        const rad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 130);
+        rad.addColorStop(0, i % 2 === 0 ? 'rgba(0,229,255,0.45)' : 'rgba(124,92,255,0.45)');
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rad; ctx.fillRect(0, 0, w, h);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = `700 ${Math.round(w * 0.085)}px -apple-system, sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillText('YINGJIE PRO', w * 0.5, h * 0.45);
+    }
+  }
+
+  const stageCanvas = $('stageCanvas');
+  const stageCtx = stageCanvas.getContext('2d', { willReadFrequently: true });
+  const pipCanvas = document.createElement('canvas');
+  const pipCtx = pipCanvas.getContext('2d', { willReadFrequently: true });
+  const scopeSampleCanvas = document.createElement('canvas');
+  scopeSampleCanvas.width = 96; scopeSampleCanvas.height = 54;
+  const scopeSampleCtx = scopeSampleCanvas.getContext('2d', { willReadFrequently: true });
+
+  function syncCanvasRatio() {
+    const dim = RATIOS[state.ratio];
+    stageCanvas.width = dim.w; stageCanvas.height = dim.h;
+    $('btnRatio').textContent = state.ratio;
+  }
+
+  function applyEasing(p, type) {
+    p = clamp(p, 0, 1);
+    if (type === 'easeInOut') return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    if (type === 'bounce') return 1 - Math.abs(Math.cos(p * Math.PI * 2.5)) * (1 - p);
+    return p;
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 255, parseInt(h.slice(4, 6), 16) || 0];
+  }
+
+  function drawMediaFitted(ctx, media, w, h, localT) {
+    if (!media) return;
+    if (media.type === 'procedural') { drawProceduralScene(ctx, media.sceneId, w, h, localT); return; }
+    const el = media.el; if (!el) return;
+    const sw = media.type === 'video' ? (el.videoWidth || w) : (el.naturalWidth || w);
+    const sh = media.type === 'video' ? (el.videoHeight || h) : (el.naturalHeight || h);
+    if (!sw || !sh) return;
+    const scale = Math.max(w / sw, h / sh), dw = sw * scale, dh = sh * scale;
+    ctx.drawImage(el, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  function parseCubeLUT(text, fileName) {
+    const lines = text.split(/\r?\n/); let size = 0; const values = [];
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#') || line.startsWith('TITLE') || line.startsWith('DOMAIN_')) continue;
+      if (line.startsWith('LUT_3D_SIZE')) { size = parseInt(line.split(/\s+/)[1], 10); continue; }
+      const parts = line.split(/\s+/);
+      if (parts.length >= 3) {
+        const r = parseFloat(parts[0]), g = parseFloat(parts[1]), b = parseFloat(parts[2]);
+        if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) values.push(r, g, b);
+      }
+    }
+    return (size >= 2 && values.length >= size * size * size * 3) ? { name: fileName, size, data: new Float32Array(values) } : null;
+  }
+
+  function applyLutToCanvas(ctx, w, h, lut) {
+    const imgData = ctx.getImageData(0, 0, w, h), d = imgData.data, size = lut.size, lutData = lut.data, scale = (size - 1) / 255;
+    for (let i = 0; i < d.length; i += 4) {
+      const idx = (Math.round(d[i] * scale) + Math.round(d[i + 1] * scale) * size + Math.round(d[i + 2] * scale) * size * size) * 3;
+      d[i] = clamp(lutData[idx] * 255, 0, 255); d[i + 1] = clamp(lutData[idx + 1] * 255, 0, 255); d[i + 2] = clamp(lutData[idx + 2] * 255, 0, 255);
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function renderClipVisual(ctx, clip, t, w, h, isPip = false, isOffline = false) {
+    const media = mediaRuntime.get(clip.assetId);
+    if (!media) return;
+    const localT = clamp((t - clip.start) * clip.speed + clip.trimIn, 0, Math.max(0.05, media.duration - 0.02));
+    if (media.type === 'video' && media.el && !state.playing && !isOffline) {
+      if (Math.abs(media.el.currentTime - localT) > 0.04) { try { media.el.currentTime = localT; } catch (_) {} }
+    }
+
+    const prog = clamp((t - clip.start) / Math.max(0.001, clip.duration), 0, 1);
+    let scale = clip.transform.scale, tx = clip.transform.x, ty = clip.transform.y, opacity = clip.transform.opacity;
+    if (clip.kf && clip.kf.enabled) {
+      const e = applyEasing(prog, clip.kf.easing);
+      scale *= clip.kf.startScale + (clip.kf.endScale - clip.kf.startScale) * e;
+      tx += clip.kf.startX + (clip.kf.endX - clip.kf.startX) * e;
+    }
+
+    const transDur = Math.min(0.6, clip.duration * 0.4);
+    const inTrans = !isPip && clip.transition !== 'none' && (t - clip.start) < transDur;
+    const tp = inTrans ? clamp((t - clip.start) / transDur, 0, 1) : 1;
+    if (clip.fx === 'zoomPulse') scale *= 1 + 0.06 * Math.abs(Math.sin(t * Math.PI * 2));
+
+    ctx.save();
+    ctx.globalAlpha = clamp(opacity * (inTrans && clip.transition === 'dissolve' ? tp : 1), 0, 1);
+    if (inTrans && clip.transition === 'slide') ctx.translate((1 - applyEasing(tp, 'easeInOut')) * w, 0);
+
+    const col = clip.color || COLOR_PRESETS.none;
+    const bri = 100 + col.b + (col.beauty ? col.beauty * 0.14 : 0);
+    const con = 100 + col.c - (col.beauty ? col.beauty * 0.08 : 0);
+    const sat = Math.max(0, 100 + col.s);
+    let filterStr = `brightness(${bri}%) contrast(${con}%) saturate(${sat}%)`;
+    if (Math.abs(col.t * 0.45) > 1) filterStr += ` hue-rotate(${col.t * 0.45}deg)`;
+    if (clip.fx === 'glow') filterStr += ' brightness(112%) contrast(106%)';
+    ctx.filter = filterStr;
+
+    ctx.translate(w / 2 + tx, h / 2 + ty);
+    ctx.rotate((clip.transform.rotate || 0) * Math.PI / 180);
+    ctx.scale(scale, scale);
+    ctx.translate(-w / 2, -h / 2);
+
+    if (isPip && clip.chroma && clip.chroma.enabled) {
+      const pw = Math.min(480, w), ph = Math.round(pw * (h / w));
+      if (pipCanvas.width !== pw || pipCanvas.height !== ph) { pipCanvas.width = pw; pipCanvas.height = ph; }
+      pipCtx.clearRect(0, 0, pw, ph); drawMediaFitted(pipCtx, media, pw, ph, localT);
+      const img = pipCtx.getImageData(0, 0, pw, ph), d = img.data, [kr, kg, kb] = hexToRgb(clip.chroma.color || '#00ff00');
+      const sim = clip.chroma.similarity * 255, smo = Math.max(1, clip.chroma.smoothness * 255);
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - kr, d[i + 1] - kg, d[i + 2] - kb);
+        if (dist < sim) d[i + 3] = 0;
+        else if (dist < sim + smo) {
+          d[i + 3] = Math.round(((dist - sim) / smo) * 255);
+          if (kg > kr && kg > kb) d[i + 1] = Math.min(d[i + 1], (d[i] + d[i + 2]) * 0.55);
+        }
+      }
+      pipCtx.putImageData(img, 0, 0); ctx.drawImage(pipCanvas, 0, 0, w, h);
+    } else if (clip.fx === 'mirror') {
+      drawMediaFitted(ctx, media, w, h, localT);
+      ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(stageCanvas, 0, 0, w / 2, h, 0, 0, w / 2, h); ctx.restore();
+    } else {
+      drawMediaFitted(ctx, media, w, h, localT);
+    }
+
+    ctx.filter = 'none'; ctx.restore();
+
+    if (col.beauty > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = (col.beauty / 100) * 0.35;
+      ctx.fillStyle = '#ffeae0'; ctx.fillRect(0, 0, w, h); ctx.restore();
+    }
+    if (Math.abs(col.t) > 2) {
+      ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(0.28, Math.abs(col.t) / 140);
+      ctx.fillStyle = col.t > 0 ? '#ff9436' : '#36a8ff'; ctx.fillRect(0, 0, w, h); ctx.restore();
+    }
+    if (col.v > 0) {
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${(col.v / 100) * 0.78})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    }
+    if (col.g > 0) {
+      ctx.save(); ctx.fillStyle = `rgba(255,255,255,${(col.g / 100) * 0.16})`;
+      for (let i = 0; i < Math.floor(col.g * 14); i++) ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      ctx.restore();
+    }
+    if (clip.fx === 'glitch') {
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.45;
+      ctx.drawImage(stageCanvas, Math.sin(t * 42) * 14, 0);
+      ctx.fillStyle = 'rgba(255, 0, 90, 0.14)'; ctx.fillRect(0, (t * 320) % h, w, 24);
+      ctx.fillStyle = 'rgba(0, 235, 255, 0.14)'; ctx.fillRect(0, (t * 470 + 200) % h, w, 18); ctx.restore();
+    } else if (clip.fx === 'scanline') {
+      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.24)'; for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2); ctx.restore();
+    }
+    if (inTrans && (clip.transition === 'flash' || clip.transition === 'fadeBlack')) {
+      ctx.save(); ctx.fillStyle = clip.transition === 'flash' ? `rgba(255,255,255,${1 - tp})` : `rgba(0,0,0,${1 - tp})`;
+      ctx.fillRect(0, 0, w, h); ctx.restore();
+    }
+  }
+
+  function renderTextOverlay(ctx, clip, t, w, h) {
+    const tc = clip.text; if (!tc || !tc.content) return;
+    const prog = clamp((t - clip.start) / Math.max(0.01, clip.duration), 0, 1);
+    const fontSize = Math.round((tc.size || 42) * (w / 720));
+    ctx.save();
+    ctx.font = `700 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+    let alpha = 1, sc = 1;
+    if (tc.anim === 'fade') alpha = Math.min(1, prog * 5, (1 - prog) * 5);
+    if (tc.anim === 'pop') sc = prog < 0.15 ? 0.5 + (prog / 0.15) * 0.58 : (prog < 0.25 ? 1.08 - ((prog - 0.15) / 0.1) * 0.08 : 1);
+
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.translate(w / 2, h * clamp(tc.y ?? 0.78, 0.08, 0.92)); ctx.scale(sc, sc);
+
+    const metrics = ctx.measureText(tc.content);
+    if (tc.bg && tc.bg !== 'transparent') {
+      ctx.fillStyle = tc.bg;
+      const rw = Math.min(w * 0.92, metrics.width + fontSize), rh = fontSize * 1.68;
+      ctx.beginPath(); ctx.roundRect(-rw / 2, -rh / 2, rw, rh, 12); ctx.fill();
+    }
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fontSize * 0.12);
+    ctx.strokeStyle = tc.stroke || '#000000'; ctx.strokeText(tc.content, 0, 0, w * 0.88);
+    ctx.fillStyle = tc.color || '#ffffff'; ctx.fillText(tc.content, 0, 0, w * 0.88);
+
+    if (tc.anim === 'karaoke') {
+      const fullW = Math.min(w * 0.88, metrics.width);
+      ctx.save(); ctx.beginPath(); ctx.rect(-fullW / 2 - 4, -fontSize, fullW * prog + 4, fontSize * 2); ctx.clip();
+      ctx.fillStyle = '#00e5ff'; ctx.fillText(tc.content, 0, 0, w * 0.88); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawLiveScopes() {
+    if (!state.showScope) return;
+    const sc = $('scopeCanvas'), sctx = sc.getContext('2d'), sw = scopeSampleCanvas.width, sh = scopeSampleCanvas.height;
+    scopeSampleCtx.drawImage(stageCanvas, 0, 0, sw, sh);
+    const d = scopeSampleCtx.getImageData(0, 0, sw, sh).data;
+    sctx.fillStyle = '#04060a'; sctx.fillRect(0, 0, sc.width, sc.height);
+    sctx.strokeStyle = 'rgba(255,255,255,0.12)'; sctx.beginPath();
+    [0.25, 0.5, 0.75].forEach(r => { sctx.moveTo(0, sc.height * r); sctx.lineTo(sc.width, sc.height * r); });
+    sctx.stroke();
+
+    const histR = new Uint32Array(32), histG = new Uint32Array(32), histB = new Uint32Array(32), wfW = sc.width * 0.55;
+    sctx.fillStyle = 'rgba(0, 229, 255, 0.32)';
+    for (let x = 0; x < sw; x += 2) {
+      const plotX = (x / sw) * wfW;
+      for (let y = 0; y < sh; y += 2) {
+        const idx = (y * sw + x) * 4, r = d[idx], g = d[idx + 1], b = d[idx + 2];
+        sctx.fillRect(plotX, sc.height - ((0.299 * r + 0.587 * g + 0.114 * b) / 255) * sc.height, 1.5, 1.5);
+        histR[r >> 3]++; histG[g >> 3]++; histB[b >> 3]++;
+      }
+    }
+    const maxH = Math.max(1, ...histR, ...histG, ...histB), hStart = wfW + 6, hW = sc.width - hStart - 2;
+    const drawHist = (arr, color) => {
+      sctx.strokeStyle = color; sctx.lineWidth = 1.2; sctx.beginPath();
+      for (let i = 0; i < 32; i++) {
+        const px = hStart + (i / 31) * hW, py = sc.height - (arr[i] / maxH) * (sc.height - 4);
+        if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+      }
+      sctx.stroke();
+    };
+    drawHist(histR, '#ff4d6d'); drawHist(histG, '#2ee59d'); drawHist(histB, '#3da9fc');
+  }
+
+  function renderFrame(t, offlineAudioSnap = null) {
+    const isOffline = Boolean(offlineAudioSnap);
+    const w = stageCanvas.width, h = stageCanvas.height;
+    stageCtx.clearRect(0, 0, w, h); stageCtx.fillStyle = '#000'; stageCtx.fillRect(0, 0, w, h);
+
+    const activeMain = state.clips.filter(c => c.track === 'video' && t >= c.start && t < c.start + c.duration).sort((a, b) => a.start - b.start);
+    if (activeMain.length === 0) {
+      stageCtx.fillStyle = '#141824'; stageCtx.fillRect(0, 0, w, h);
+      if (!isOffline) {
+        stageCtx.fillStyle = 'rgba(255,255,255,0.35)'; stageCtx.font = `600 ${Math.round(w * 0.04)}px -apple-system, sans-serif`;
+        stageCtx.textAlign = 'center'; stageCtx.fillText('点击「生成演示片」或底部「素材 / AI」开始创作', w / 2, h / 2);
+      }
+    } else {
+      for (const clip of activeMain) renderClipVisual(stageCtx, clip, t, w, h, false, isOffline);
+    }
+
+    for (const clip of state.clips.filter(c => c.track === 'pip' && t >= c.start && t < c.start + c.duration)) {
+      renderClipVisual(stageCtx, clip, t, w, h, true, isOffline);
+    }
+    if (state.lut && activeMain.length > 0) applyLutToCanvas(stageCtx, w, h, state.lut);
+
+    const activeCustomFx = state.customFxList.filter(item => item.enabled && compiledFxMap.has(item.id));
+    if (activeCustomFx.length > 0) {
+      const audioSnap = offlineAudioSnap || sampleAudioSpectrum(t);
+      for (const item of activeCustomFx) {
+        stageCtx.save();
+        try { compiledFxMap.get(item.id)(stageCtx, w, h, t, audioSnap); } catch (_) {}
+        stageCtx.restore();
+      }
+    }
+
+    for (const clip of state.clips.filter(c => c.track === 'text' && t >= c.start && t < c.start + c.duration)) {
+      renderTextOverlay(stageCtx, clip, t, w, h);
+    }
+
+    if (!isOffline) {
+      drawLiveScopes();
+      $('timecodeDisplay').textContent = `${formatTime(t)} / ${formatTime(getTotalDuration())}`;
+      updatePlayheadUI();
+    }
+  }
+
+  let rafId = null, playStartWall = 0, playStartTime = 0;
+
+  function applyAudioFxChain(ctx, srcNode, gainNode, voiceFx) {
+    let tail = srcNode;
+    if (voiceFx && voiceFx !== 'normal') {
+      if (voiceFx === 'echo') {
+        const delay = ctx.createDelay(); delay.delayTime.value = 0.24;
+        const fb = ctx.createGain(); fb.gain.value = 0.35;
+        tail.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(gainNode);
+      } else {
+        const filter = ctx.createBiquadFilter();
+        if (voiceFx === 'radio') { filter.type = 'lowshelf'; filter.frequency.value = 260; filter.gain.value = 9; }
+        else if (voiceFx === 'phone') { filter.type = 'bandpass'; filter.frequency.value = 1400; filter.Q.value = 1.8; }
+        else if (voiceFx === 'bright') { filter.type = 'highshelf'; filter.frequency.value = 3200; filter.gain.value = 7; }
+        tail.connect(filter); tail = filter;
+      }
+    }
+    tail.connect(gainNode);
+  }
+
+  function scheduleAllAudioFrom(startTime, routeToExport = false) {
+    const ctx = ensureAudioCtx(); stopScheduledAudio();
+    monitorGain.gain.setValueAtTime(routeToExport ? 0.0001 : 1.0, ctx.currentTime);
+
+    for (const clip of state.clips.filter(c => c.track === 'audio')) {
+      const m = mediaRuntime.get(clip.assetId);
+      if (!m || !m.audioBuffer) continue;
+      const clipEnd = clip.start + clip.duration;
+      if (clipEnd <= startTime) continue;
+
+      const src = ctx.createBufferSource(); src.buffer = m.audioBuffer; src.playbackRate.value = clamp(clip.speed || 1, 0.25, 4);
+      const gain = ctx.createGain(); const vol = clamp(clip.volume ?? 1, 0, 2); gain.gain.value = vol;
+      applyAudioFxChain(ctx, src, gain, clip.voiceFx);
+      gain.connect(masterBus);
+
+      const whenOffset = Math.max(0, clip.start - startTime);
+      const bufferOffset = clip.trimIn + Math.max(0, startTime - clip.start) * clip.speed;
+      const remainingDur = clipEnd - Math.max(startTime, clip.start);
+      const startAt = ctx.currentTime + whenOffset;
+
+      if (clip.fadeIn > 0 && startTime <= clip.start + clip.fadeIn) {
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.linearRampToValueAtTime(vol, startAt + Math.min(clip.fadeIn, remainingDur));
+      }
+      if (clip.fadeOut > 0 && remainingDur > 0.05) {
+        const foStart = Math.max(startAt, startAt + remainingDur - clip.fadeOut);
+        gain.gain.setValueAtTime(vol, foStart); gain.gain.linearRampToValueAtTime(0.001, startAt + remainingDur);
+      }
+      if (bufferOffset < m.audioBuffer.duration) {
+        src.start(startAt, bufferOffset, remainingDur * clip.speed); activeAudioNodes.push(src, gain);
+      }
+    }
+
+    for (const clip of state.clips.filter(c => c.track === 'video' || c.track === 'pip')) {
+      const m = mediaRuntime.get(clip.assetId);
+      if (!m || m.type !== 'video' || !m.el || m._audioNode) continue;
+      try {
+        m._audioNode = ctx.createMediaElementSource(m.el);
+        m._gainNode = ctx.createGain();
+        m._audioNode.connect(m._gainNode); m._gainNode.connect(masterBus);
+      } catch (_) {}
+    }
+  }
+
+  function syncPlayingVideos(t) {
+    for (const clip of state.clips.filter(c => c.track === 'video' || c.track === 'pip')) {
+      const m = mediaRuntime.get(clip.assetId);
+      if (!m || m.type !== 'video' || !m.el) continue;
+      const el = m.el;
+      if (t >= clip.start && t < clip.start + clip.duration) {
+        const target = clamp((t - clip.start) * clip.speed + clip.trimIn, 0, Math.max(0.05, m.duration - 0.02));
+        el.playbackRate = clamp(clip.speed || 1, 0.25, 4);
+        if (m._gainNode) m._gainNode.gain.value = clamp(clip.volume ?? 1, 0, 2); else el.volume = clamp(clip.volume ?? 1, 0, 1);
+        if (el.paused) { try { el.currentTime = target; el.play().catch(() => {}); } catch (_) {} }
+        else if (Math.abs(el.currentTime - target) > 0.28) { try { el.currentTime = target; } catch (_) {} }
+      } else if (!el.paused) { try { el.pause(); } catch (_) {} }
+    }
+  }
+
+  function startPlayback(fromExport = false, onExportFinish = null) {
+    const total = getTotalDuration();
+    if (total <= 0.05) { showToast('时间轴还是空的，先生成演示片或导入素材吧'); return; }
+    if (state.currentTime >= total - 0.05) state.currentTime = 0;
+
+    state.playing = true; $('btnPlay').textContent = '⏸ 暂停';
+    playStartTime = state.currentTime; playStartWall = performance.now();
+    scheduleAllAudioFrom(state.currentTime, fromExport);
+
+    const tick = (now) => {
+      if (!state.playing) return;
+      if (fromExport && state.exportAbort) {
+        stopPlayback();
+        if (onExportFinish) onExportFinish();
+        return;
+      }
+      const cur = playStartTime + (now - playStartWall) / 1000;
+      if (cur >= total) {
+        state.currentTime = total; renderFrame(total); stopPlayback();
+        if (onExportFinish) onExportFinish();
+        return;
+      }
+      state.currentTime = cur; syncPlayingVideos(cur); renderFrame(cur);
+      if (fromExport) {
+        const pct = Math.min(99, Math.round((cur / total) * 100));
+        $('exportPercent').textContent = pct + '%'; $('exportProgressFill').style.width = pct + '%';
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stopPlayback() {
+    state.playing = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    stopScheduledAudio();
+    if (monitorGain && audioCtx) monitorGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+    $('btnPlay').textContent = '▶ 播放';
+  }
+
+  function updatePlayheadUI() { $('playhead').style.left = (18 + state.currentTime * state.zoom) + 'px'; }
+
+  function renderTimeline() {
+    const total = Math.max(getTotalDuration() + 4, 15);
+    $('timelineInner').style.width = Math.max($('timelineScroll').clientWidth, Math.ceil(total * state.zoom) + 140) + 'px';
+
+    const ruler = $('timelineRuler'); ruler.innerHTML = '';
+    const secStep = state.zoom < 40 ? 2 : 1;
+    for (let s = 0; s <= Math.ceil(total); s += secStep) {
+      const tick = document.createElement('div'); tick.className = 'ruler-tick major'; tick.style.left = (s * state.zoom) + 'px';
+      const lbl = document.createElement('div'); lbl.className = 'ruler-label'; lbl.style.left = (s * state.zoom) + 'px'; lbl.textContent = formatTime(s).slice(0, 5);
+      ruler.appendChild(tick); ruler.appendChild(lbl);
+    }
+    for (const bt of state.beats) {
+      const dot = document.createElement('div'); dot.className = 'beat-dot'; dot.style.left = (bt * state.zoom) + 'px'; ruler.appendChild(dot);
+    }
+
+    const trackMap = { video: $('trackVideo'), pip: $('trackPip'), text: $('trackText'), audio: $('trackAudio') };
+    Object.entries(trackMap).forEach(([k, el]) => {
+      el.innerHTML = `<span class="track-tag">${{ video: '主轨', pip: '画中画', text: '字幕', audio: '音频' }[k]}</span>`;
+    });
+
+    for (const clip of state.clips) {
+      const host = trackMap[clip.track]; if (!host) continue;
+      const div = document.createElement('div');
+      div.className = `clip ${clip.track}` + (clip.id === state.selectedId ? ' selected' : '');
+      div.style.left = (clip.start * state.zoom) + 'px';
+      div.style.width = Math.max(24, clip.duration * state.zoom) + 'px';
+
+      const title = document.createElement('span'); title.className = 'clip-title';
+      title.textContent = clip.track === 'text' ? (clip.text?.content || clip.name) : clip.name;
+      div.appendChild(title);
+
+      if (clip.speed !== 1 && clip.track !== 'text') {
+        const b = document.createElement('span'); b.className = 'clip-badge'; b.textContent = clip.speed + 'x'; div.appendChild(b);
+      }
+
+      if (clip.track === 'audio') {
+        const m = mediaRuntime.get(clip.assetId);
+        if (m && m.peaks) {
+          const wc = document.createElement('canvas'); wc.className = 'wave-canvas';
+          wc.width = Math.max(60, Math.round(clip.duration * state.zoom)); wc.height = 28;
+          const wctx = wc.getContext('2d'); wctx.fillStyle = '#5ef2b6';
+          const barW = wc.width / m.peaks.length;
+          for (let i = 0; i < m.peaks.length; i++) {
+            const bh = Math.max(2, m.peaks[i] * 26); wctx.fillRect(i * barW, (28 - bh) / 2, Math.max(1, barW - 0.5), bh);
+          }
+          div.appendChild(wc);
+        }
+      }
+
+      div.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); state.selectedId = clip.id; renderTimeline(); renderDrawer();
+        const startX = e.clientX, origStart = clip.start; let moved = false;
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX; if (Math.abs(dx) > 5) moved = true; if (!moved) return;
+          let nextStart = Math.max(0, origStart + dx / state.zoom);
+          for (const bt of state.beats) { if (Math.abs(nextStart - bt) < 0.12) { nextStart = bt; break; } }
+          clip.start = Number(nextStart.toFixed(2)); div.style.left = (clip.start * state.zoom) + 'px';
+          renderFrame(state.currentTime);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
+          if (moved) { snapshot(); renderTimeline(); }
+        };
+        window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+      });
+      host.appendChild(div);
+    }
+    updatePlayheadUI();
+  }
+
+  let scrubbing = false;
+  function scrubAtClientX(clientX) {
+    const t = clamp((clientX - $('timelineRuler').getBoundingClientRect().left) / state.zoom, 0, Math.max(0, getTotalDuration()));
+    if (state.playing) stopPlayback(); state.currentTime = t; renderFrame(t);
+  }
+  $('timelineRuler').addEventListener('pointerdown', (e) => { scrubbing = true; $('timelineRuler').setPointerCapture(e.pointerId); scrubAtClientX(e.clientX); });
+  $('timelineRuler').addEventListener('pointermove', (e) => { if (scrubbing) scrubAtClientX(e.clientX); });
+  $('timelineRuler').addEventListener('pointerup', () => { scrubbing = false; });
+
+  let pinchStartDist = 0, pinchStartZoom = 65;
+  $('timelineScroll').addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      pinchStartZoom = state.zoom;
+    }
+  }, { passive: true });
+  $('timelineScroll').addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchStartDist > 0) {
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      state.zoom = clamp(Math.round(pinchStartZoom * (dist / pinchStartDist)), 25, 160);
+      $('zoomSlider').value = state.zoom; renderTimeline();
+    }
+  }, { passive: true });
+
+  function getSelectedClip() { return state.clips.find(c => c.id === state.selectedId) || null; }
+
+  function splitSelectedClip() {
+    const clip = getSelectedClip(); if (!clip) { showToast('请先在时间轴点选一个片段'); return; }
+    const t = state.currentTime;
+    if (t <= clip.start + 0.12 || t >= clip.start + clip.duration - 0.12) { showToast('请把白色播放头移到该片段中间再分割'); return; }
+    const leftDur = Number((t - clip.start).toFixed(2)), rightDur = Number((clip.duration - leftDur).toFixed(2));
+    const rightClip = JSON.parse(JSON.stringify(clip));
+    rightClip.id = uid('clip'); rightClip.start = Number(t.toFixed(2)); rightClip.duration = rightDur;
+    rightClip.trimIn = Number((clip.trimIn + leftDur * clip.speed).toFixed(2));
+    clip.duration = leftDur; state.clips.push(rightClip); state.selectedId = rightClip.id;
+    snapshot(); renderTimeline(); renderDrawer(); renderFrame(t); showToast('已分割片段');
+  }
+
+  function deleteSelectedClip() {
+    const clip = getSelectedClip(); if (!clip) { showToast('请先选中要删除的片段'); return; }
+    state.clips = state.clips.filter(c => c.id !== clip.id); state.selectedId = state.clips[0]?.id || null;
+    snapshot(); renderTimeline(); renderDrawer(); renderFrame(state.currentTime); showToast('已删除片段');
+  }
+
+  async function freezeCurrentFrame() {
+    renderFrame(state.currentTime);
+    const blob = await new Promise(res => stageCanvas.toBlob(res, 'image/png')); if (!blob) return;
+    const asset = await registerBlobAsset(blob, 'image', '定格画面.png');
+    const c = createDefaultClip({ track: 'video', assetId: asset.id, name: '定格 2s', start: getTrackEnd('video'), duration: 2 });
+    state.clips.push(c); state.selectedId = c.id; snapshot(); renderTimeline();
+    showToast('已截取当前画面为 2 秒定格片段');
+  }
+
+  function autoBeatCutMainTrack() {
+    const vids = state.clips.filter(c => c.track === 'video').sort((a, b) => a.start - b.start);
+    if (!vids.length) { showToast('请先导入主轨视频或图片'); return; }
+    if (state.beats.length < 2) {
+      const aud = state.clips.find(c => c.track === 'audio');
+      if (aud && mediaRuntime.get(aud.assetId)?.audioBuffer) state.beats = detectBeatsFromBuffer(mediaRuntime.get(aud.assetId).audioBuffer, aud.start);
+    }
+    const beats = state.beats.length >= 2 ? state.beats : [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5, 12];
+    const transPool = ['dissolve', 'flash', 'slide'];
+    let cursor = 0; const newMain = [];
+    for (let i = 0; i < Math.min(beats.length - 1, 16); i++) {
+      const segDur = Math.max(0.45, Number((beats[i + 1] - beats[i]).toFixed(2)));
+      const clone = JSON.parse(JSON.stringify(vids[i % vids.length]));
+      clone.id = uid('beat'); clone.start = Number(cursor.toFixed(2)); clone.duration = segDur;
+      clone.transition = i > 0 ? transPool[i % transPool.length] : 'none';
+      clone.kf = { enabled: true, startScale: i % 2 === 0 ? 1.0 : 1.15, endScale: i % 2 === 0 ? 1.15 : 1.0, startX: 0, endX: 0, easing: 'easeInOut' };
+      newMain.push(clone); cursor += segDur;
+    }
+    state.clips = state.clips.filter(c => c.track !== 'video').concat(newMain);
+    state.selectedId = newMain[0]?.id || null; state.currentTime = 0;
+    snapshot(); renderTimeline(); renderFrame(0);
+    showToast(`一键节拍混剪完成：生成 ${newMain.length} 段卡点切片`);
+  }
+
+  function workerHeaders(isJson = true) {
+    const h = {};
+    if (isJson) h['Content-Type'] = 'application/json';
+    if (state.workerToken) h['X-Auth-Token'] = state.workerToken;
+    return h;
+  }
+
+  function updateVideoJobUI() {
+    const job = state.videoJob, hud = $('btnJobHud');
+    const elapsedSec = job.startedAt ? Math.max(0, Math.round((Date.now() - job.startedAt) / 1000)) : 0;
+    if (job.active) { hud.classList.add('show'); hud.textContent = `🎬 ${job.progress}% (${elapsedSec}s)`; }
+    else hud.classList.remove('show');
+
+    const panel = $('videoJobPanel'); if (!panel) return;
+    if (!job.active && !job.statusText) { panel.style.display = 'none'; return; }
+    panel.style.display = 'flex';
+    if ($('videoJobStatusText')) $('videoJobStatusText').textContent = job.statusText + (job.active ? ` · 已耗时 ${elapsedSec}s` : '');
+    if ($('videoJobPercent')) $('videoJobPercent').textContent = `${job.progress}%`;
+    if ($('videoJobProgressFill')) $('videoJobProgressFill').style.width = `${job.progress}%`;
+    if ($('btnCancelVideoJob')) $('btnCancelVideoJob').style.display = job.active ? 'inline-flex' : 'none';
+  }
+
+  function cancelVideoJob() {
+    const job = state.videoJob; if (!job.active) return;
+    job.aborted = true; job.active = false;
+    if (job.timerId) { clearTimeout(job.timerId); job.timerId = null; }
+    job.statusText = '已手动取消轮询等待'; updateVideoJobUI(); renderDrawer();
+    showToast('已取消视频生成轮询');
+  }
+
+  async function startAiVideoJob(mode) {
+    if (!state.workerUrl) { showToast('请先点右上角 ⚙ 配置 Cloudflare Worker 地址'); return; }
+    if (state.videoJob.active) { showToast('当前已有视频任务在生成中，请稍候'); return; }
+    const prompt = (state.aiPrompt || $('aiPromptInput')?.value || '').trim();
+    if (!prompt) { showToast('请先在上方输入视频画面描述提示词'); return; }
+    if (mode === 'i2v' && !state.i2vImage?.dataUrl) { showToast('图生视频请先选首帧图，或点「截取当前画布」'); return; }
+
+    const job = state.videoJob;
+    job.active = true; job.aborted = false; job.mode = mode; job.requestId = '';
+    job.startedAt = Date.now(); job.progress = 5;
+    job.statusText = mode === 'i2v' ? '正在上传首帧并提交图生视频任务...' : '正在提交文生视频任务...';
+    renderDrawer(); updateVideoJobUI();
+
+    const base = state.workerUrl.replace(/\/$/, '');
+    const sfSize = RATIOS[state.ratio]?.sfSize || '720x1280';
+
+    try {
+      const submitBody = { mode, prompt, image_size: sfSize };
+      if (mode === 'i2v') submitBody.image = state.i2vImage.dataUrl;
+      const subRes = await fetch(base + '/api/video/submit', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify(submitBody) });
+      const subData = await subRes.json();
+      if (!subRes.ok || !subData.requestId) throw new Error(subData.error || '提交视频任务失败');
+      if (job.aborted) return;
+
+      job.requestId = subData.requestId; job.progress = 12;
+      job.statusText = `已入队 (${subData.model.split('/').pop()})，等待云端调度...`;
+      updateVideoJobUI(); showToast('AI 视频任务已提交，后台自动轮询中');
+
+      const pollOnce = async () => {
+        if (job.aborted || !job.active) return;
+        const elapsed = Date.now() - job.startedAt;
+        if (elapsed > 8 * 60 * 1000) {
+          job.active = false; job.statusText = '轮询超时（超过 8 分钟），请稍后重试';
+          updateVideoJobUI(); renderDrawer(); return;
+        }
+        try {
+          const stRes = await fetch(base + '/api/video/status', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify({ requestId: job.requestId }) });
+          const stData = await stRes.json(); if (!stRes.ok) throw new Error(stData.error || '查询状态异常');
+          if (job.aborted) return;
+
+          if (stData.status === 'InQueue') {
+            job.progress = Math.min(26, 12 + Math.floor(elapsed / 4000));
+            job.statusText = '云端排队中 (InQueue)'; updateVideoJobUI();
+            job.timerId = setTimeout(pollOnce, 3500); return;
+          }
+          if (stData.status === 'InProgress') {
+            job.progress = Math.min(92, Math.round(28 + 64 * (1 - Math.exp(-(elapsed / 1000) / 55))));
+            job.statusText = '云端 GPU 正在渲染视频帧 (InProgress)'; updateVideoJobUI();
+            job.timerId = setTimeout(pollOnce, 3500); return;
+          }
+          if (stData.status === 'Failed') throw new Error(stData.reason || '云端模型渲染失败');
+
+          if (stData.status === 'Succeed') {
+            if (!stData.videoUrl) throw new Error('任务成功但未返回视频地址');
+            job.progress = 95; job.statusText = '渲染完成！正在流式拉取 MP4 并自动插入主轨...'; updateVideoJobUI();
+            const pxRes = await fetch(base + '/api/video/proxy', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify({ url: stData.videoUrl }) });
+            if (!pxRes.ok) { const e = await pxRes.json().catch(() => ({})); throw new Error(e.error || '拉取视频失败'); }
+            const videoBlob = await pxRes.blob(); if (job.aborted) return;
+
+            const labelPrefix = mode === 'i2v' ? 'AI图生视频' : 'AI文生视频';
+            const asset = await registerBlobAsset(videoBlob, 'video', `${labelPrefix}_${Date.now().toString().slice(-4)}.mp4`);
+            const insertAt = Number(getTrackEnd('video').toFixed(2));
+            const clip = createDefaultClip({ track: 'video', assetId: asset.id, name: labelPrefix, start: insertAt, duration: Number(Math.max(1, Math.min(asset.duration || 5, 30)).toFixed(2)) });
+            state.clips.push(clip); state.selectedId = clip.id; state.currentTime = insertAt;
+
+            job.active = false; job.progress = 100;
+            job.statusText = `已自动插入主轨（${clip.duration}s · ${(videoBlob.size / 1024 / 1024).toFixed(2)} MB）`;
+            snapshot(); renderTimeline(); renderFrame(insertAt); renderDrawer(); updateVideoJobUI();
+            showToast(`🎉 ${labelPrefix}生成完成，已自动插入主轨！`, 3400); return;
+          }
+          job.statusText = `状态：${stData.status}`; updateVideoJobUI();
+          job.timerId = setTimeout(pollOnce, 3500);
+        } catch (err) {
+          job.active = false; job.statusText = '生成失败：' + err.message;
+          updateVideoJobUI(); renderDrawer(); showToast('AI 视频失败：' + err.message, 3600);
+        }
+      };
+      job.timerId = setTimeout(pollOnce, 3000);
+    } catch (err) {
+      job.active = false; job.statusText = '提交失败：' + err.message;
+      updateVideoJobUI(); renderDrawer(); showToast('提交视频失败：' + err.message, 3600);
+    }
+  }
+
+  function openTab(tabName) {
+    const drawer = $('toolDrawer');
+    if (state.activeTab === tabName && drawer.classList.contains('open')) {
+      drawer.classList.remove('open'); state.activeTab = null;
+      document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active')); return;
+    }
+    state.activeTab = tabName;
+    document.querySelectorAll('.dock-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    renderDrawer(); drawer.classList.add('open');
+  }
+
+  function renderDrawer() {
+    const box = $('drawerContent');
+    if (!state.activeTab) { box.innerHTML = ''; return; }
+    const clip = getSelectedClip();
+
+    if (state.activeTab === 'media') {
+      box.innerHTML = `
+        <div class="drawer-header"><span class="drawer-title">导入素材与演示工程</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+        <div class="grid-2">
+          <button class="btn primary" id="btnImpMain">📹 导入主轨视频/图片</button>
+          <button class="btn" id="btnImpPip">🖼 导入画中画/绿幕</button>
+          <button class="btn" id="btnImpAudio">🎵 导入本地 BGM/音频</button>
+          <button class="btn ok" id="btnImpDemo">✨ 生成全功能演示片</button>
+        </div>
+        <div class="hint-box">支持 iPhone 相册直接多选导入；原片全程留存在手机本地，支持随时点「存草稿」写入 IndexedDB。</div>
+      `;
+      $('btnImpMain').onclick = () => $('inputMainMedia').click();
+      $('btnImpPip').onclick = () => $('inputPipMedia').click();
+      $('btnImpAudio').onclick = () => $('inputAudioMedia').click();
+      $('btnImpDemo').onclick = generateDemoProject;
+    }
+
+    else if (state.activeTab === 'edit') {
+      if (!clip) {
+        box.innerHTML = `<div class="drawer-header"><span class="drawer-title">片段剪辑</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div><div class="hint-box">请先在时间轴点击选中任意片段。</div>`;
+      } else {
+        box.innerHTML = `
+          <div class="drawer-header"><span class="drawer-title">剪辑：${escapeHtml(clip.name)}</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+          <div class="grid-3">
+            <button class="btn" id="edSplit">✂ 分割</button>
+            <button class="btn" id="edFreeze">❄ 定格帧</button>
+            <button class="btn danger" id="edDel">🗑 删除</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><div class="field-row"><span>片段时长(秒)</span><strong id="vDur">${clip.duration}s</strong></div><input type="range" id="rDur" min="0.4" max="30" step="0.1" value="${clip.duration}" /></div>
+            <div class="field"><div class="field-row"><span>变速倍率</span><strong id="vSpd">${clip.speed}x</strong></div><input type="range" id="rSpd" min="0.25" max="4" step="0.25" value="${clip.speed}" /></div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><div class="field-row"><span>缩放</span><strong id="vSc">${clip.transform.scale}</strong></div><input type="range" id="rSc" min="0.2" max="2.5" step="0.05" value="${clip.transform.scale}" /></div>
+            <div class="field"><div class="field-row"><span>旋转</span><strong id="vRot">${clip.transform.rotate}°</strong></div><input type="range" id="rRot" min="-180" max="180" step="1" value="${clip.transform.rotate}" /></div>
+            <div class="field"><div class="field-row"><span>透明度</span><strong id="vOp">${Math.round(clip.transform.opacity * 100)}%</strong></div><input type="range" id="rOp" min="0" max="1" step="0.05" value="${clip.transform.opacity}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><div class="field-row"><span>入场转场</span></div><select class="select-input" id="selTrans">${Object.entries(TRANSITIONS).map(([k, v]) => `<option value="${k}" ${clip.transition === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+            <div class="field"><div class="field-row"><span>关键帧推镜动效</span></div><button class="btn ${clip.kf.enabled ? 'active' : ''}" id="btnToggleKf">${clip.kf.enabled ? '已开启缓动推镜' : '开启关键帧推镜'}</button></div>
+          </div>
+        `;
+        $('edSplit').onclick = splitSelectedClip; $('edFreeze').onclick = freezeCurrentFrame; $('edDel').onclick = deleteSelectedClip;
+        $('rDur').oninput = (e) => { clip.duration = Number(e.target.value); $('vDur').textContent = clip.duration + 's'; renderTimeline(); renderFrame(state.currentTime); };
+        $('rDur').onchange = snapshot;
+        $('rSpd').oninput = (e) => { clip.speed = Number(e.target.value); $('vSpd').textContent = clip.speed + 'x'; renderTimeline(); };
+        $('rSpd').onchange = snapshot;
+        $('rSc').oninput = (e) => { clip.transform.scale = Number(e.target.value); $('vSc').textContent = clip.transform.scale; renderFrame(state.currentTime); };
+        $('rSc').onchange = snapshot;
+        $('rRot').oninput = (e) => { clip.transform.rotate = Number(e.target.value); $('vRot').textContent = clip.transform.rotate + '°'; renderFrame(state.currentTime); };
+        $('rRot').onchange = snapshot;
+        $('rOp').oninput = (e) => { clip.transform.opacity = Number(e.target.value); $('vOp').textContent = Math.round(clip.transform.opacity * 100) + '%'; renderFrame(state.currentTime); };
+        $('rOp').onchange = snapshot;
+        $('selTrans').onchange = (e) => { clip.transition = e.target.value; snapshot(); renderFrame(state.currentTime); };
+        $('btnToggleKf').onclick = () => { clip.kf.enabled = !clip.kf.enabled; snapshot(); renderDrawer(); renderFrame(state.currentTime); };
+      }
+    }
+
+    else if (state.activeTab === 'color') {
+      const target = (clip && (clip.track === 'video' || clip.track === 'pip')) ? clip : state.clips.find(c => c.track === 'video');
+      if (!target) {
+        box.innerHTML = `<div class="drawer-header"><span class="drawer-title">电影级调色与 LUT</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div><div class="hint-box">请先导入视频或生成演示片后再调色。</div>`;
+      } else {
+        const col = target.color;
+        box.innerHTML = `
+          <div class="drawer-header"><span class="drawer-title">电影调色 · LUT · 美颜（${escapeHtml(target.name)}）</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+          <div class="chip-row">${Object.entries(COLOR_PRESETS).map(([k, v]) => `<button class="chip ${col.preset === k ? 'active' : ''}" data-preset="${k}">${v.name}</button>`).join('')}</div>
+          <div class="grid-2">
+            <button class="btn" id="btnImpLut">🎞 导入 .cube LUT</button>
+            <button class="btn ${state.lut ? 'danger' : ''}" id="btnClearLut">${state.lut ? '移除: ' + escapeHtml(state.lut.name.slice(0, 10)) : '未加载 LUT'}</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><div class="field-row"><span>亮度</span><strong>${col.b}</strong></div><input type="range" data-ck="b" min="-50" max="50" value="${col.b}" /></div>
+            <div class="field"><div class="field-row"><span>对比度</span><strong>${col.c}</strong></div><input type="range" data-ck="c" min="-50" max="60" value="${col.c}" /></div>
+            <div class="field"><div class="field-row"><span>饱和度</span><strong>${col.s}</strong></div><input type="range" data-ck="s" min="-100" max="80" value="${col.s}" /></div>
+            <div class="field"><div class="field-row"><span>色温(冷/暖)</span><strong>${col.t}</strong></div><input type="range" data-ck="t" min="-50" max="50" value="${col.t}" /></div>
+            <div class="field"><div class="field-row"><span>暗角</span><strong>${col.v}</strong></div><input type="range" data-ck="v" min="0" max="100" value="${col.v}" /></div>
+            <div class="field"><div class="field-row"><span>人像柔肤美颜</span><strong>${col.beauty || 0}</strong></div><input type="range" data-ck="beauty" min="0" max="100" value="${col.beauty || 0}" /></div>
+          </div>
+        `;
+        box.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.onclick = () => { Object.assign(target.color, COLOR_PRESETS[btn.dataset.preset], { preset: btn.dataset.preset }); snapshot(); renderDrawer(); renderFrame(state.currentTime); };
+        });
+        box.querySelectorAll('[data-ck]').forEach(rng => {
+          rng.oninput = () => { target.color[rng.dataset.ck] = Number(rng.value); rng.previousElementSibling.querySelector('strong').textContent = rng.value; renderFrame(state.currentTime); };
+          rng.onchange = snapshot;
+        });
+        $('btnImpLut').onclick = () => $('inputLutFile').click();
+        $('btnClearLut').onclick = () => { state.lut = null; renderDrawer(); renderFrame(state.currentTime); };
+      }
+    }
+
+    else if (state.activeTab === 'fx') {
+      const target = (clip && (clip.track === 'video' || clip.track === 'pip')) ? clip : state.clips.find(c => c.track === 'video');
+      const editingItem = state.customFxList.find(x => x.id === state.editingFxId) || null;
+      const enabledCount = state.customFxList.filter(x => x.enabled).length;
+
+      box.innerHTML = `
+        <div class="drawer-header"><span class="drawer-title">特效 · 绿幕 · 多层叠加自定义工坊</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+        <div class="chip-row">${Object.entries(FX_PRESETS).map(([k, v]) => `<button class="chip ${target?.fx === k ? 'active' : ''}" data-fx="${k}">${v}</button>`).join('')}</div>
+        ${target && target.track === 'pip' ? `
+          <div style="border:1px solid var(--border);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;">
+            <div class="field-row"><strong style="color:var(--ok);">画中画绿幕/色度抠像</strong><button class="btn mini ${target.chroma.enabled ? 'active' : ''}" id="btnChromaToggle">${target.chroma.enabled ? '已开启抠像' : '开启抠像'}</button></div>
+            <div class="grid-3">
+              <div class="field"><span style="font-size:10px;color:var(--muted);">抠除颜色</span><input type="color" id="chromaColor" value="${target.chroma.color}" style="width:100%;height:28px;border:none;background:none;" /></div>
+              <div class="field"><span style="font-size:10px;color:var(--muted);">容差</span><input type="range" id="chromaSim" min="0.05" max="0.7" step="0.02" value="${target.chroma.similarity}" /></div>
+              <div class="field"><span style="font-size:10px;color:var(--muted);">羽化</span><input type="range" id="chromaSmo" min="0.02" max="0.4" step="0.02" value="${target.chroma.smoothness}" /></div>
+            </div>
+          </div>
+        ` : ''}
+        <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+          <div class="field-row"><strong>自定义特效叠层（已开 ${enabledCount} 层 · 自动永久保存）</strong><span style="font-size:10px;color:var(--accent);">(ctx,w,h,t,audio)</span></div>
+          <div class="fx-stack-list">
+            ${state.customFxList.length === 0
+              ? `<div class="hint-box">暂无自定义特效，可在下方粘贴代码并挂载。</div>`
+              : state.customFxList.map((item, idx) => `
+                <div class="fx-stack-item ${item.enabled ? 'enabled' : ''}">
+                  <div class="fx-stack-left" data-toggle-fx="${item.id}">
+                    <div class="fx-toggle-dot">${item.enabled ? '✓' : ''}</div>
+                    <div class="fx-stack-name">${idx + 1}. ${escapeHtml(item.name)}</div>
+                  </div>
+                  <div class="fx-stack-actions">
+                    <button class="btn mini" data-up-fx="${item.id}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                    <button class="btn mini" data-down-fx="${item.id}" ${idx === state.customFxList.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button class="btn mini ${state.editingFxId === item.id ? 'active' : ''}" data-edit-fx="${item.id}">✎</button>
+                    <button class="btn mini danger" data-del-fx="${item.id}">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+          <div class="field-row">
+            <strong>${editingItem ? '正在修改：' + escapeHtml(editingItem.name) : '新建自定义特效层'}</strong>
+            <div style="display:flex;gap:4px;">
+              <button class="btn mini" id="btnInsertFftTpl">🎵 填真FFT模板</button>
+              ${editingItem ? `<button class="btn mini" id="btnCancelEditFx">＋ 切回新建</button>` : ''}
+            </div>
+          </div>
+          <input class="text-input" id="customFxName" placeholder="特效名称，如：电影黑边、赛博雨滴" value="${editingItem ? escapeHtml(editingItem.name) : ''}" />
+          <textarea class="textarea-input" id="customFxCode" placeholder="可用变量：ctx, w, h, t, audio">${editingItem ? escapeHtml(editingItem.code) : ''}</textarea>
+          <button class="btn primary" id="btnSaveCustomFx">${editingItem ? '💾 更新并应用该特效层' : '⚡ 编译叠加并永久保存'}</button>
+        </div>
+      `;
+
+      box.querySelectorAll('[data-fx]').forEach(btn => {
+        btn.onclick = () => { if (!target) { showToast('请先添加视频素材'); return; } target.fx = btn.dataset.fx; snapshot(); renderDrawer(); renderFrame(state.currentTime); };
+      });
+      if ($('btnChromaToggle')) {
+        $('btnChromaToggle').onclick = () => { target.chroma.enabled = !target.chroma.enabled; snapshot(); renderDrawer(); renderFrame(state.currentTime); };
+        $('chromaColor').oninput = (e) => { target.chroma.color = e.target.value; renderFrame(state.currentTime); };
+        $('chromaSim').oninput = (e) => { target.chroma.similarity = Number(e.target.value); renderFrame(state.currentTime); };
+        $('chromaSmo').oninput = (e) => { target.chroma.smoothness = Number(e.target.value); renderFrame(state.currentTime); };
+      }
+      box.querySelectorAll('[data-toggle-fx]').forEach(el => {
+        el.onclick = () => {
+          const item = state.customFxList.find(x => x.id === el.dataset.toggleFx); if (!item) return;
+          if (!compiledFxMap.has(item.id)) { try { compiledFxMap.set(item.id, compileCustomFx(item.code)); } catch (err) { showToast('语法错误：' + err.message); return; } }
+          item.enabled = !item.enabled; saveCustomFxStorage(); renderDrawer(); renderFrame(state.currentTime);
+        };
+      });
+      box.querySelectorAll('[data-up-fx]').forEach(el => {
+        el.onclick = () => {
+          const idx = state.customFxList.findIndex(x => x.id === el.dataset.upFx);
+          if (idx > 0) { [state.customFxList[idx - 1], state.customFxList[idx]] = [state.customFxList[idx], state.customFxList[idx - 1]]; saveCustomFxStorage(); renderDrawer(); renderFrame(state.currentTime); }
+        };
+      });
+      box.querySelectorAll('[data-down-fx]').forEach(el => {
+        el.onclick = () => {
+          const idx = state.customFxList.findIndex(x => x.id === el.dataset.downFx);
+          if (idx >= 0 && idx < state.customFxList.length - 1) { [state.customFxList[idx + 1], state.customFxList[idx]] = [state.customFxList[idx], state.customFxList[idx + 1]]; saveCustomFxStorage(); renderDrawer(); renderFrame(state.currentTime); }
+        };
+      });
+      box.querySelectorAll('[data-edit-fx]').forEach(el => { el.onclick = () => { state.editingFxId = el.dataset.editFx; renderDrawer(); }; });
+      box.querySelectorAll('[data-del-fx]').forEach(el => {
+        el.onclick = () => {
+          const id = el.dataset.delFx; state.customFxList = state.customFxList.filter(x => x.id !== id); compiledFxMap.delete(id);
+          if (state.editingFxId === id) state.editingFxId = null; saveCustomFxStorage(); renderDrawer(); renderFrame(state.currentTime);
+        };
+      });
+      $('btnInsertFftTpl').onclick = () => { if (!$('customFxName').value.trim()) $('customFxName').value = '真音频FFT光环'; $('customFxCode').value = REAL_FFT_SAMPLE_CODE; };
+      if ($('btnCancelEditFx')) $('btnCancelEditFx').onclick = () => { state.editingFxId = null; renderDrawer(); };
+      $('btnSaveCustomFx').onclick = () => {
+        const name = ($('customFxName').value || '').trim() || ('自定义特效 #' + (state.customFxList.length + 1));
+        const code = ($('customFxCode').value || '').trim();
+        if (!code) { showToast('请先粘贴或编写特效代码'); return; }
+        let fn; try { fn = compileCustomFx(code); } catch (err) { showToast('编译失败：' + err.message, 3200); return; }
+        if (state.editingFxId) {
+          const item = state.customFxList.find(x => x.id === state.editingFxId);
+          if (item) { item.name = name; item.code = code; item.enabled = true; compiledFxMap.set(item.id, fn); }
+          state.editingFxId = null; showToast(`已更新并开启「${name}」`);
+        } else {
+          const id = uid('cfx'); compiledFxMap.set(id, fn); state.customFxList.push({ id, name, code, enabled: true }); showToast(`已叠加「${name}」并永久保存`);
+        }
+        saveCustomFxStorage(); renderDrawer(); renderFrame(state.currentTime);
+      };
+    }
+
+    else if (state.activeTab === 'text') {
+      const tc = (clip && clip.track === 'text') ? clip : null;
+      box.innerHTML = `
+        <div class="drawer-header"><span class="drawer-title">字幕与卡拉 OK 逐字花字</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+        <button class="btn primary" id="btnAddText">＋ 在当前播放头添加字幕</button>
+        ${tc ? `
+          <input class="text-input" id="txtContent" value="${escapeHtml(tc.text.content)}" placeholder="输入字幕内容" />
+          <div class="grid-3">
+            <div class="field"><span style="font-size:10px;color:var(--muted);">字号</span><input type="range" id="txtSize" min="22" max="90" value="${tc.text.size}" /></div>
+            <div class="field"><span style="font-size:10px;color:var(--muted);">上下位置</span><input type="range" id="txtY" min="0.1" max="0.9" step="0.02" value="${tc.text.y}" /></div>
+            <div class="field"><span style="font-size:10px;color:var(--muted);">动效</span>
+              <select class="select-input" id="txtAnim">
+                <option value="karaoke" ${tc.text.anim === 'karaoke' ? 'selected' : ''}>卡拉OK高亮</option>
+                <option value="pop" ${tc.text.anim === 'pop' ? 'selected' : ''}>弹跳入场</option>
+                <option value="fade" ${tc.text.anim === 'fade' ? 'selected' : ''}>淡入淡出</option>
+                <option value="none" ${tc.text.anim === 'none' ? 'selected' : ''}>静态</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><span style="font-size:10px;color:var(--muted);">字体颜色</span><input type="color" id="txtColor" value="${tc.text.color}" style="width:100%;height:28px;border:none;background:none;" /></div>
+            <div class="field"><span style="font-size:10px;color:var(--muted);">描边颜色</span><input type="color" id="txtStroke" value="${tc.text.stroke}" style="width:100%;height:28px;border:none;background:none;" /></div>
+          </div>
+        ` : `<div class="hint-box">点击上方按钮新建字幕，或在时间轴「字幕」轨点选已有字幕进行样式编辑。</div>`}
+      `;
+      $('btnAddText').onclick = () => {
+        const c = createDefaultClip({ track: 'text', name: '新字幕', start: Number(state.currentTime.toFixed(2)), duration: 3 });
+        state.clips.push(c); state.selectedId = c.id; snapshot(); renderTimeline(); renderDrawer(); renderFrame(state.currentTime);
+      };
+      if (tc) {
+        $('txtContent').oninput = (e) => { tc.text.content = e.target.value; renderTimeline(); renderFrame(state.currentTime); };
+        $('txtContent').onchange = snapshot;
+        $('txtSize').oninput = (e) => { tc.text.size = Number(e.target.value); renderFrame(state.currentTime); };
+        $('txtY').oninput = (e) => { tc.text.y = Number(e.target.value); renderFrame(state.currentTime); };
+        $('txtAnim').onchange = (e) => { tc.text.anim = e.target.value; snapshot(); renderFrame(state.currentTime); };
+        $('txtColor').oninput = (e) => { tc.text.color = e.target.value; renderFrame(state.currentTime); };
+        $('txtStroke').oninput = (e) => { tc.text.stroke = e.target.value; renderFrame(state.currentTime); };
+      }
+    }
+
+    else if (state.activeTab === 'audio') {
+      const ac = (clip && (clip.track === 'audio' || clip.track === 'video')) ? clip : state.clips.find(c => c.track === 'audio');
+      box.innerHTML = `
+        <div class="drawer-header"><span class="drawer-title">音频混音 · 变声 · 一键节拍卡点</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+        <div class="grid-2">
+          <button class="btn primary" id="btnAutoBeatCut">⚡ 一键节拍卡点混剪</button>
+          <button class="btn" id="btnReDetectBeats">🥁 重新识别音乐节拍</button>
+        </div>
+        ${ac ? `
+          <div class="grid-3">
+            <div class="field"><div class="field-row"><span>音量</span><strong>${Math.round(ac.volume * 100)}%</strong></div><input type="range" id="audVol" min="0" max="2" step="0.05" value="${ac.volume}" /></div>
+            <div class="field"><div class="field-row"><span>淡入</span><strong>${ac.fadeIn}s</strong></div><input type="range" id="audFi" min="0" max="3" step="0.1" value="${ac.fadeIn}" /></div>
+            <div class="field"><div class="field-row"><span>淡出</span><strong>${ac.fadeOut}s</strong></div><input type="range" id="audFo" min="0" max="3" step="0.1" value="${ac.fadeOut}" /></div>
+          </div>
+          <div class="chip-row">${Object.entries(VOICE_FX).map(([k, v]) => `<button class="chip ${ac.voiceFx === k ? 'active' : ''}" data-vfx="${k}">${v}</button>`).join('')}</div>
+        ` : `<div class="hint-box">导入本地 BGM 或生成演示片后，可调节音量、淡入淡出、变声效果并执行自动卡点混剪。</div>`}
+      `;
+      $('btnAutoBeatCut').onclick = autoBeatCutMainTrack;
+      $('btnReDetectBeats').onclick = () => {
+        const aud = state.clips.find(c => c.track === 'audio');
+        const m = aud ? mediaRuntime.get(aud.assetId) : null;
+        if (!m || !m.audioBuffer) { showToast('请先导入一段音频轨道'); return; }
+        state.beats = detectBeatsFromBuffer(m.audioBuffer, aud.start); snapshot(); renderTimeline();
+        showToast(`识别完成：共标注 ${state.beats.length} 个节拍点`);
+      };
+      if (ac) {
+        $('audVol').oninput = (e) => { ac.volume = Number(e.target.value); e.target.previousElementSibling.querySelector('strong').textContent = Math.round(ac.volume * 100) + '%'; };
+        $('audFi').oninput = (e) => { ac.fadeIn = Number(e.target.value); e.target.previousElementSibling.querySelector('strong').textContent = ac.fadeIn + 's'; };
+        $('audFo').oninput = (e) => { ac.fadeOut = Number(e.target.value); e.target.previousElementSibling.querySelector('strong').textContent = ac.fadeOut + 's'; };
+        box.querySelectorAll('[data-vfx]').forEach(btn => {
+          btn.onclick = () => { ac.voiceFx = btn.dataset.vfx; snapshot(); renderDrawer(); showToast('已切换声效：' + VOICE_FX[ac.voiceFx]); };
+        });
+      }
+    }
+
+    else if (state.activeTab === 'ai') {
+      const connected = Boolean(state.workerUrl), job = state.videoJob, sfSize = RATIOS[state.ratio]?.sfSize || '720x1280';
+      box.innerHTML = `
+        <div class="drawer-header"><span class="drawer-title">AI 导演工作台（含文生/图生视频）</span><button class="btn icon-btn" id="closeDrawerBtn">收起</button></div>
+        <div class="field-row">
+          <span>云端网关：${connected ? '<strong style="color:var(--ok);">已配置 Worker</strong>' : '<strong style="color:var(--warn);">未配置（点右上角 ⚙ 填入）</strong>'}</span>
+          <span style="font-size:10px;">画幅自动匹配：${sfSize}</span>
+        </div>
+        <input class="text-input" id="aiPromptInput" value="${escapeHtml(state.aiPrompt)}" placeholder="输入画面运镜提示词、口播文案或短视频主题..." />
+        <div class="ai-video-box">
+          <div class="field-row"><strong style="color:#d8b4fe;">🎬 AI 视频生成（自动轮询并插入主轨）</strong></div>
+          <div class="grid-2">
+            <button class="btn purple" id="btnAiT2v" ${job.active ? 'disabled' : ''}>🎬 文生视频 (T2V)</button>
+            <button class="btn purple" id="btnAiI2v" ${job.active ? 'disabled' : ''}>🎞 图生视频 (I2V)</button>
+          </div>
+          <div class="grid-2">
+            <button class="btn mini" id="btnPickI2v">📷 相册选首帧图</button>
+            <button class="btn mini" id="btnCapStageI2v">🎯 截取当前画布做首帧</button>
+          </div>
+          ${state.i2vImage ? `
+            <div class="i2v-preview">
+              <img src="${state.i2vImage.dataUrl}" alt="首帧" />
+              <div style="flex:1;min-width:0;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">首帧已就绪：${escapeHtml(state.i2vImage.label)}</div>
+              <button class="btn mini danger" id="btnClearI2v">移除</button>
+            </div>
+          ` : ''}
+          <div class="video-job-panel" id="videoJobPanel" style="display:${(job.active || job.statusText) ? 'flex' : 'none'};">
+            <div class="field-row"><span id="videoJobStatusText" style="color:#e9d5ff;">${escapeHtml(job.statusText)}</span><strong id="videoJobPercent">${job.progress}%</strong></div>
+            <div class="progress-bar"><div class="progress-fill" id="videoJobProgressFill" style="width:${job.progress}%;"></div></div>
+            <div style="display:flex;justify-content:flex-end;"><button class="btn mini danger" id="btnCancelVideoJob" style="display:${job.active ? 'inline-flex' : 'none'};">取消等待</button></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="btn primary" id="btnAiScript">📝 AI 分镜字幕铺轨</button>
+          <button class="btn" id="btnAiAsr">🎙 ASR 识别音频字幕</button>
+          <button class="btn" id="btnAiTts">🔊 TTS 文案配音入轨</button>
+          <button class="btn" id="btnAiImg">🖼 AI 生图直落轨道</button>
+        </div>
+        <div class="grid-2" style="border-top:1px solid var(--border);padding-top:8px;">
+          <button class="btn ok" id="btnExportTpl">📤 导出剪同款 JSON</button>
+          <button class="btn" id="btnImportTpl">📥 导入剪同款 JSON</button>
+        </div>
+      `;
+      $('aiPromptInput').oninput = (e) => { state.aiPrompt = e.target.value; };
+      $('btnAiT2v').onclick = () => startAiVideoJob('t2v');
+      $('btnAiI2v').onclick = () => startAiVideoJob('i2v');
+      $('btnPickI2v').onclick = () => $('inputI2vRef').click();
+      $('btnCapStageI2v').onclick = () => {
+        renderFrame(state.currentTime);
+        state.i2vImage = { dataUrl: compressSourceToDataUrl(stageCanvas, 1280, 0.86), label: `画布 ${formatTime(state.currentTime)}` };
+        renderDrawer(); showToast('已截取当前画面作为图生视频首帧');
+      };
+      if ($('btnClearI2v')) $('btnClearI2v').onclick = () => { state.i2vImage = null; renderDrawer(); };
+      if ($('btnCancelVideoJob')) $('btnCancelVideoJob').onclick = cancelVideoJob;
+      $('btnAiScript').onclick = runAiStoryboard; $('btnAiAsr').onclick = runAiAsr;
+      $('btnAiTts').onclick = runAiTts; $('btnAiImg').onclick = runAiImage;
+      $('btnExportTpl').onclick = exportTemplateJson;
+      $('btnImportTpl').onclick = () => $('inputTemplateJson').click();
+      updateVideoJobUI();
+    }
+
+    if ($('closeDrawerBtn')) {
+      $('closeDrawerBtn').onclick = () => {
+        $('toolDrawer').classList.remove('open'); state.activeTab = null;
+        document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active'));
+      };
+    }
+  }
+
+  async function runAiStoryboard() {
+    const prompt = (state.aiPrompt || $('aiPromptInput')?.value || '').trim();
+    if (!prompt) { showToast('请先输入一个短视频主题或口播大纲'); return; }
+    if (!state.workerUrl) {
+      const segs = prompt.split(/[，。！？\n]+/).filter(Boolean);
+      const lines = segs.length >= 2 ? segs : [prompt, '核心卖点画面特写', '行动号召与结尾展示'];
+      let cursor = state.currentTime;
+      lines.forEach((line, i) => {
+        state.clips.push(createDefaultClip({ track: 'text', name: '分镜字幕' + (i + 1), start: Number(cursor.toFixed(2)), duration: 3, text: { content: line.slice(0, 22), size: 42, color: '#ffffff', stroke: '#000000', bg: 'rgba(0,0,0,0.5)', y: 0.78, anim: 'karaoke' } }));
+        cursor += 3.1;
+      });
+      snapshot(); renderTimeline(); renderFrame(state.currentTime);
+      showToast('未配云端网关，已用本地分词铺轨', 2600); return;
+    }
+    showToast('正在调用云端大模型生成分镜字幕...');
+    try {
+      const res = await fetch(state.workerUrl.replace(/\/$/, '') + '/api/llm', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify({ prompt }) });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || '请求失败');
+      const items = Array.isArray(data.shots) ? data.shots : [];
+      let cursor = state.currentTime;
+      items.forEach((s, i) => {
+        const dur = Number(s.duration) || 3;
+        state.clips.push(createDefaultClip({ track: 'text', name: 'AI字幕' + (i + 1), start: Number(cursor.toFixed(2)), duration: dur, text: { content: s.subtitle || s.text || '', size: 42, color: '#ffffff', stroke: '#000000', bg: 'rgba(0,0,0,0.5)', y: 0.78, anim: 'karaoke' } }));
+        cursor += dur;
+      });
+      snapshot(); renderTimeline(); renderFrame(state.currentTime);
+      showToast(`AI 分镜铺轨成功（新增 ${items.length} 条字幕）`);
+    } catch (err) { showToast('AI 分镜失败：' + err.message, 3200); }
+  }
+
+  async function runAiAsr() {
+    if (!state.workerUrl) { showToast('请先点右上角 ⚙ 配置 Cloudflare Worker 地址'); return; }
+    const audClip = state.clips.find(c => c.track === 'audio');
+    const media = audClip ? mediaRuntime.get(audClip.assetId) : null;
+    if (!media || !media.audioBuffer) { showToast('请先在音频轨导入一段包含人声的音频'); return; }
+    showToast('正在提取 16kHz 音频并上传云端识别...');
+    try {
+      const srcBuf = media.audioBuffer;
+      const offCtx = new OfflineAudioContext(1, Math.ceil(srcBuf.duration * 16000), 16000);
+      const src = offCtx.createBufferSource(); src.buffer = srcBuf; src.connect(offCtx.destination); src.start(0);
+      const wavBlob = encodeWavMono((await offCtx.startRendering()).getChannelData(0), 16000);
+      const fd = new FormData(); fd.append('file', wavBlob, 'audio.wav');
+      const res = await fetch(state.workerUrl.replace(/\/$/, '') + '/api/asr', { method: 'POST', headers: workerHeaders(false), body: fd });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'ASR 失败');
+      const segs = data.segments || [{ start: 0, end: 4, text: data.text || '' }];
+      segs.forEach((seg, i) => {
+        if (!seg.text || !seg.text.trim()) return;
+        state.clips.push(createDefaultClip({ track: 'text', name: 'ASR#' + (i + 1), start: Number((audClip.start + (seg.start || 0)).toFixed(2)), duration: Math.max(0.8, Number(((seg.end || 2) - (seg.start || 0)).toFixed(2))), text: { content: seg.text.trim(), size: 40, color: '#ffffff', stroke: '#000000', bg: 'rgba(0,0,0,0.52)', y: 0.8, anim: 'karaoke' } }));
+      });
+      snapshot(); renderTimeline(); renderFrame(state.currentTime);
+      showToast(`识别成功：已自动对齐 ${segs.length} 条字幕`);
+    } catch (err) { showToast('ASR 字幕失败：' + err.message, 3200); }
+  }
+
+  async function runAiTts() {
+    if (!state.workerUrl) { showToast('请先点右上角 ⚙ 配置 Cloudflare Worker 地址'); return; }
+    const text = (state.aiPrompt || $('aiPromptInput')?.value || '').trim();
+    if (!text) { showToast('请先在上方输入框填写需要配音的文案'); return; }
+    showToast('正在请求云端 TTS 配音...');
+    try {
+      const res = await fetch(state.workerUrl.replace(/\/$/, '') + '/api/tts', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify({ text, voice: 'alloy' }) });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'TTS 失败'); }
+      const asset = await registerBlobAsset(await res.blob(), 'audio', 'AI配音.mp3');
+      const c = createDefaultClip({ track: 'audio', assetId: asset.id, name: 'AI配音', start: Number(state.currentTime.toFixed(2)), duration: Number(asset.duration.toFixed(2)) });
+      state.clips.push(c); state.selectedId = c.id; snapshot(); renderTimeline();
+      showToast('AI 配音已直接落入音频轨');
+    } catch (err) { showToast('TTS 配音失败：' + err.message, 3200); }
+  }
+
+  async function runAiImage() {
+    if (!state.workerUrl) { showToast('请先点右上角 ⚙ 配置 Cloudflare Worker 地址'); return; }
+    const prompt = (state.aiPrompt || $('aiPromptInput')?.value || '').trim();
+    if (!prompt) { showToast('请先输入生图画面描述'); return; }
+    showToast('正在请求云端 AI 生图...');
+    try {
+      const res = await fetch(state.workerUrl.replace(/\/$/, '') + '/api/image', { method: 'POST', headers: workerHeaders(true), body: JSON.stringify({ prompt }) });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || '生图失败');
+      let blob;
+      if (data.b64_json) {
+        const bin = atob(data.b64_json); const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        blob = new Blob([u8], { type: 'image/png' });
+      } else if (data.url) blob = await (await fetch(data.url)).blob();
+      else throw new Error('未返回图片数据');
+      const asset = await registerBlobAsset(blob, 'image', 'AI画面.png');
+      const c = createDefaultClip({ track: 'video', assetId: asset.id, name: 'AI画面', start: getTrackEnd('video'), duration: 4, kf: { enabled: true, startScale: 1, endScale: 1.15, startX: 0, endX: 0, easing: 'easeInOut' } });
+      state.clips.push(c); state.selectedId = c.id; snapshot(); renderTimeline(); renderFrame(state.currentTime);
+      showToast('AI 生图已自动插入主轨');
+    } catch (err) { showToast('AI 生图失败：' + err.message, 3200); }
+  }
+
+  function exportTemplateJson() {
+    const tpl = {
+      app: 'YingJiePro', version: 2, ratio: state.ratio, beats: state.beats,
+      customFx: state.customFxList.filter(x => x.enabled).map(({ name, code }) => ({ name, code })),
+      slots: state.clips.map(c => ({
+        track: c.track, name: c.name, start: c.start, duration: c.duration, speed: c.speed,
+        transform: c.transform, kf: c.kf, color: c.color, fx: c.fx, transition: c.transition, text: c.text
+      }))
+    };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json' }));
+    a.download = `yingjie_template_${Date.now()}.json`; a.click();
+    showToast('已导出剪同款 JSON');
+  }
+
+  let lastExportedFile = null, lastExportedUrl = null;
+  let mp4MuxerLoadPromise = null;
+  let cachedCaps = null;
+
+  function loadMp4Muxer() {
+    if (window.Mp4Muxer && window.Mp4Muxer.Muxer) return Promise.resolve(window.Mp4Muxer);
+    if (mp4MuxerLoadPromise) return mp4MuxerLoadPromise;
+
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js',
+      'https://unpkg.com/mp4-muxer@5.2.2/build/mp4-muxer.min.js'
+    ];
+    mp4MuxerLoadPromise = new Promise(async (resolve, reject) => {
+      for (const src of urls) {
+        try {
+          await new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = src; s.async = true;
+            s.onload = () => (window.Mp4Muxer && window.Mp4Muxer.Muxer ? res() : rej(new Error('Mp4Muxer 未挂载')));
+            s.onerror = () => rej(new Error('CDN 加载失败'));
+            document.head.appendChild(s);
+          });
+          resolve(window.Mp4Muxer);
+          return;
+        } catch (_) {}
+      }
+      mp4MuxerLoadPromise = null;
+      reject(new Error('无法加载 mp4-muxer 库（请检查网络）'));
+    });
+    return mp4MuxerLoadPromise;
+  }
+
+  async function probeWebCodecs(width, height, fps, bitrate) {
+    const result = { videoConfig: null, audioConfig: null };
+    if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
+      const videoCodecs = ['avc1.64002a', 'avc1.640028', 'avc1.4d002a', 'avc1.4d0028', 'avc1.420028', 'avc1.42E01F'];
+      for (const codec of videoCodecs) {
+        const cfg = { codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' } };
+        try {
+          const check = await VideoEncoder.isConfigSupported(cfg);
+          if (check && check.supported) { result.videoConfig = check.config || cfg; break; }
+        } catch (_) {}
+      }
+    }
+    if (typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
+      for (const sr of [48000, 44100]) {
+        const acfg = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 128_000 };
+        try {
+          const check = await AudioEncoder.isConfigSupported(acfg);
+          if (check && check.supported) { result.audioConfig = check.config || acfg; break; }
+        } catch (_) {}
+      }
+    }
+    return result;
+  }
+
+  function detectBestExportMime() {
+    if (typeof MediaRecorder === 'undefined') return null;
+    for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return '';
+  }
+
+  async function renderOfflineMixedAudio(totalDuration, sampleRate) {
+    const ctx = ensureAudioCtx();
+    const audioSources = [];
+
+    for (const clip of state.clips) {
+      if (clip.track === 'text') continue;
+      if ((clip.volume ?? 1) <= 0.001) continue;
+      const m = mediaRuntime.get(clip.assetId);
+      if (!m) continue;
+
+      if (clip.track === 'audio' && m.audioBuffer) {
+        audioSources.push({ clip, buffer: m.audioBuffer });
+      } else if ((clip.track === 'video' || clip.track === 'pip') && m.type === 'video' && m.blob && !m._noAudio) {
+        if (!m.audioBuffer) {
+          try {
+            const arr = await m.blob.arrayBuffer();
+            m.audioBuffer = await ctx.decodeAudioData(arr.slice(0));
+          } catch (_) {
+            m._noAudio = true;
+          }
+        }
+        if (m.audioBuffer) audioSources.push({ clip, buffer: m.audioBuffer });
+      }
+    }
+
+    if (audioSources.length === 0) return null;
+
+    const frameCount = Math.max(1, Math.ceil(totalDuration * sampleRate));
+    const offCtx = new OfflineAudioContext(2, frameCount, sampleRate);
+
+    for (const { clip, buffer } of audioSources) {
+      const src = offCtx.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.value = clamp(clip.speed || 1, 0.25, 4);
+
+      const gain = offCtx.createGain();
+      const vol = clamp(clip.volume ?? 1, 0, 2);
+      gain.gain.setValueAtTime(vol, Math.max(0, clip.start));
+      applyAudioFxChain(offCtx, src, gain, clip.voiceFx);
+      gain.connect(offCtx.destination);
+
+      if (clip.fadeIn > 0) {
+        gain.gain.setValueAtTime(0.001, clip.start);
+        gain.gain.linearRampToValueAtTime(vol, clip.start + Math.min(clip.fadeIn, clip.duration));
+      }
+      if (clip.fadeOut > 0 && clip.duration > 0.05) {
+        const foStart = Math.max(clip.start, clip.start + clip.duration - clip.fadeOut);
+        gain.gain.setValueAtTime(vol, foStart);
+        gain.gain.linearRampToValueAtTime(0.001, clip.start + clip.duration);
+      }
+
+      if (clip.trimIn < buffer.duration) {
+        src.start(clip.start, clip.trimIn, clip.duration * clip.speed);
+      }
+    }
+
+    return await offCtx.startRendering();
+  }
+
+  function seekVideoForOfflineFrame(videoEl, targetSec) {
+    return new Promise((resolve) => {
+      if (!videoEl || videoEl.readyState < 1) { resolve(); return; }
+      const clamped = clamp(targetSec, 0, Math.max(0, (videoEl.duration || targetSec) - 0.025));
+      if (Math.abs(videoEl.currentTime - clamped) < 0.008 && videoEl.readyState >= 2) { resolve(); return; }
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        videoEl.removeEventListener('seeked', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 750);
+      videoEl.addEventListener('seeked', finish, { once: true });
+      try { videoEl.currentTime = clamped; } catch (_) { finish(); }
+    });
+  }
+
+  async function exportWithWebCodecs({ outW, outH, fps, bitrate, totalDuration, engineMode }) {
+    $('exportStatusText').textContent = '正在加载 mp4-muxer 与探测硬件编码器...';
+    const Mp4Muxer = await loadMp4Muxer();
+    const caps = await probeWebCodecs(outW, outH, fps, bitrate);
+
+    if (!caps.videoConfig) {
+      throw Object.assign(new Error('当前浏览器不支持 WebCodecs H.264 视频编码'), { canFallback: true });
+    }
+
+    const audioSampleRate = caps.audioConfig ? caps.audioConfig.sampleRate : 48000;
+    $('exportStatusText').textContent = '正在高速离线混音与准备 FFT 频谱...';
+    const renderedAudio = await renderOfflineMixedAudio(totalDuration, audioSampleRate);
+    if (state.exportAbort) throw new Error('已取消导出');
+
+    const hasProjectAudio = Boolean(renderedAudio);
+    const useAudioEncoder = hasProjectAudio && Boolean(caps.audioConfig);
+
+    if (hasProjectAudio && !useAudioEncoder && engineMode === 'auto') {
+      throw Object.assign(new Error('当前 Safari/浏览器版本不支持 WebCodecs AAC 音频编码，自动切换 MediaRecorder 保留声音'), { canFallback: true });
+    }
+
+    let monoPcmForFft = null;
+    if (renderedAudio) {
+      const ch0 = renderedAudio.getChannelData(0);
+      const ch1 = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : ch0;
+      monoPcmForFft = new Float32Array(renderedAudio.length);
+      for (let i = 0; i < renderedAudio.length; i++) monoPcmForFft[i] = (ch0[i] + ch1[i]) * 0.5;
+      offlinePrevNorm.fill(0);
+    }
+
+    const target = new Mp4Muxer.ArrayBufferTarget();
+    const muxer = new Mp4Muxer.Muxer({
+      target,
+      video: { codec: 'avc', width: outW, height: outH },
+      audio: useAudioEncoder ? { codec: 'aac', numberOfChannels: 2, sampleRate: audioSampleRate } : undefined,
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset'
+    });
+
+    const frameDurationUs = Math.round(1_000_000 / fps);
+    let encoderFatalErr = null;
+
+    const videoEncoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        try {
+          if (chunk.duration != null && chunk.duration > 0) {
+            muxer.addVideoChunk(chunk, meta);
+          } else {
+            const raw = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(raw);
+            muxer.addVideoChunkRaw(raw, chunk.type, chunk.timestamp, frameDurationUs, meta);
+          }
+        } catch (err) {
+          encoderFatalErr = err;
+        }
+      },
+      error: (err) => { encoderFatalErr = err; }
+    });
+    videoEncoder.configure(caps.videoConfig);
+
+    let audioEncoder = null;
+    if (useAudioEncoder && renderedAudio) {
+      $('exportStatusText').textContent = '正在离线编码 AAC 音轨...';
+      audioEncoder = new AudioEncoder({
+        output: (chunk, meta) => {
+          try {
+            if (chunk.duration != null && chunk.duration > 0) {
+              muxer.addAudioChunk(chunk, meta);
+            } else {
+              const raw = new Uint8Array(chunk.byteLength);
+              chunk.copyTo(raw);
+              muxer.addAudioChunkRaw(raw, chunk.type, chunk.timestamp, Math.round((1024 / audioSampleRate) * 1_000_000), meta);
+            }
+          } catch (err) {
+            encoderFatalErr = err;
+          }
+        },
+        error: (err) => { encoderFatalErr = err; }
+      });
+      audioEncoder.configure(caps.audioConfig);
+
+      const chL = renderedAudio.getChannelData(0);
+      const chR = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : chL;
+      const chunkFrames = 4096;
+      for (let offset = 0; offset < renderedAudio.length; offset += chunkFrames) {
+        if (state.exportAbort) break;
+        if (encoderFatalErr) throw encoderFatalErr;
+        const count = Math.min(chunkFrames, renderedAudio.length - offset);
+        const planar = new Float32Array(count * 2);
+        planar.set(chL.subarray(offset, offset + count), 0);
+        planar.set(chR.subarray(offset, offset + count), count);
+
+        const audioData = new AudioData({
+          format: 'f32-planar',
+          sampleRate: audioSampleRate,
+          numberOfFrames: count,
+          numberOfChannels: 2,
+          timestamp: Math.round((offset / audioSampleRate) * 1_000_000),
+          data: planar
+        });
+        audioEncoder.encode(audioData);
+        audioData.close();
+
+        if (audioEncoder.encodeQueueSize > 16) await sleep(6);
+      }
+      if (!state.exportAbort) {
+        await audioEncoder.flush();
+        audioEncoder.close();
+        audioEncoder = null;
+      }
+    }
+
+    const totalFrames = Math.max(1, Math.ceil(totalDuration * fps));
+    const keyFrameInterval = Math.max(15, fps * 2);
+    const t0 = performance.now();
+
+    try {
+      for (let i = 0; i < totalFrames; i++) {
+        if (state.exportAbort) throw new Error('已取消导出');
+        if (encoderFatalErr) throw encoderFatalErr;
+
+        const t = Math.min(totalDuration - 0.001, i / fps);
+        const tsUs = Math.round((i * 1_000_000) / fps);
+
+        const activeVidClips = state.clips.filter(c => (c.track === 'video' || c.track === 'pip') && t >= c.start && t < c.start + c.duration);
+        for (const vc of activeVidClips) {
+          const m = mediaRuntime.get(vc.assetId);
+          if (m && m.type === 'video' && m.el) {
+            const localT = clamp((t - vc.start) * vc.speed + vc.trimIn, 0, Math.max(0.05, m.duration - 0.02));
+            await seekVideoForOfflineFrame(m.el, localT);
+          }
+        }
+
+        const offAudioSnap = computeOfflineAudioSnapshot(monoPcmForFft, audioSampleRate, t);
+        renderFrame(t, offAudioSnap);
+
+        const frame = new VideoFrame(stageCanvas, { timestamp: tsUs, duration: frameDurationUs });
+        videoEncoder.encode(frame, { keyFrame: i % keyFrameInterval === 0 });
+        frame.close();
+
+        while (videoEncoder.encodeQueueSize > 6) {
+          if (state.exportAbort) throw new Error('已取消导出');
+          await sleep(8);
+        }
+
+        if (i % 3 === 0 || i === totalFrames - 1) {
+          const pct = Math.min(98, Math.round(((i + 1) / totalFrames) * 98));
+          const elapsed = Math.max(0.1, (performance.now() - t0) / 1000);
+          const speedX = ((i + 1) / fps / elapsed).toFixed(1);
+          $('exportPercent').textContent = pct + '%';
+          $('exportProgressFill').style.width = pct + '%';
+          $('exportStatusText').textContent = `WebCodecs 离线加速编码中 (${i + 1}/${totalFrames} 帧 · ${speedX}x 实时)`;
+          await sleep(0);
+        }
+      }
+
+      $('exportStatusText').textContent = '正在封装 MP4 (fastStart)...';
+      await videoEncoder.flush();
+      videoEncoder.close();
+      if (encoderFatalErr) throw encoderFatalErr;
+
+      muxer.finalize();
+      const blob = new Blob([target.buffer], { type: 'video/mp4' });
+      return {
+        blob,
+        mime: 'video/mp4',
+        ext: 'mp4',
+        engineLabel: hasProjectAudio && !useAudioEncoder ? 'WebCodecs 离线极速(无声)' : 'WebCodecs 离线加速',
+        elapsedSec: (performance.now() - t0) / 1000
+      };
+    } catch (err) {
+      try { if (videoEncoder.state !== 'closed') videoEncoder.close(); } catch (_) {}
+      try { if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close(); } catch (_) {}
+      throw err;
+    }
+  }
+
+  async function exportWithMediaRecorder({ fps, bitrate, totalDuration }) {
+    const mime = detectBestExportMime();
+    if (mime === null) throw new Error('当前浏览器不支持 MediaRecorder 导出');
+
+    const t0 = performance.now();
+    $('exportStatusText').textContent = 'MediaRecorder 稳定兜底录制中（1x 实时）...';
+    $('exportPercent').textContent = '0%';
+    $('exportProgressFill').style.width = '0%';
+
+    const tracks = [...stageCanvas.captureStream(fps).getVideoTracks()];
+    if (exportAudioDest && exportAudioDest.stream.getAudioTracks().length > 0) {
+      tracks.push(...exportAudioDest.stream.getAudioTracks());
+    }
+    const options = { videoBitsPerSecond: bitrate };
+    if (mime) options.mimeType = mime;
+
+    const recorder = new MediaRecorder(new MediaStream(tracks), options);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    const finishedPromise = new Promise((resolve) => { recorder.onstop = () => resolve(); });
+
+    recorder.start(250);
+    state.currentTime = 0;
+    startPlayback(true, () => { if (recorder.state !== 'inactive') recorder.stop(); });
+    await finishedPromise;
+
+    if (state.exportAbort) throw new Error('已取消导出');
+
+    const finalMime = recorder.mimeType || mime || 'video/mp4';
+    const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+    return {
+      blob: new Blob(chunks, { type: finalMime }),
+      mime: finalMime,
+      ext,
+      engineLabel: 'MediaRecorder 兜底',
+      elapsedSec: (performance.now() - t0) / 1000
+    };
+  }
+
+  async function startRealExport() {
+    const totalDuration = getTotalDuration();
+    if (totalDuration <= 0.1) { showToast('时间轴为空，无法导出'); return; }
+
+    stopPlayback();
+    ensureAudioCtx();
+    state.exporting = true;
+    state.exportAbort = false;
+
+    const resMode = $('exportRes').value;
+    const fps = Number($('exportFps').value) || 30;
+    const engineMode = $('exportEngine').value;
+    const base = RATIOS[state.ratio];
+    const scaleFactor = resMode === '1080' ? (1080 / Math.min(base.w, base.h)) : (720 / Math.min(base.w, base.h));
+    const outW = Math.round((base.w * scaleFactor) / 2) * 2;
+    const outH = Math.round((base.h * scaleFactor) / 2) * 2;
+    const bitrate = resMode === '1080' ? 8_000_000 : 4_800_000;
+
+    const origW = stageCanvas.width, origH = stageCanvas.height;
+    stageCanvas.width = outW;
+    stageCanvas.height = outH;
+
+    $('btnStartExport').disabled = true;
+    $('exportResultWrap').style.display = 'none';
+    $('exportProgressWrap').style.display = 'flex';
+    $('exportPercent').textContent = '0%';
+    $('exportProgressFill').style.width = '0%';
+
+    try {
+      let resObj = null;
+
+      if (engineMode === 'mediarecorder') {
+        resObj = await exportWithMediaRecorder({ fps, bitrate, totalDuration });
+      } else {
+        try {
+          resObj = await exportWithWebCodecs({ outW, outH, fps, bitrate, totalDuration, engineMode });
+        } catch (wcErr) {
+          if (state.exportAbort) throw wcErr;
+          if (engineMode === 'auto') {
+            showToast(wcErr.message || 'WebCodecs 不可用，已自动切换 MediaRecorder 兜底', 3200);
+            resObj = await exportWithMediaRecorder({ fps, bitrate, totalDuration });
+          } else {
+            throw wcErr;
+          }
+        }
+      }
+
+      const fileName = `YingJiePro_${Date.now()}.${resObj.ext}`;
+      lastExportedFile = new File([resObj.blob], fileName, { type: resObj.mime });
+      if (lastExportedUrl) URL.revokeObjectURL(lastExportedUrl);
+      lastExportedUrl = URL.createObjectURL(resObj.blob);
+
+      const speedRatio = (totalDuration / Math.max(0.1, resObj.elapsedSec)).toFixed(1);
+      $('exportPercent').textContent = '100%';
+      $('exportProgressFill').style.width = '100%';
+      $('exportStatusText').textContent = `导出完成（耗时 ${resObj.elapsedSec.toFixed(1)}s · ${speedRatio}x 实时）`;
+      $('exportPreviewVideo').src = lastExportedUrl;
+      $('exportFileMeta').textContent = `${resObj.engineLabel} · ${resObj.ext.toUpperCase()} · ${(resObj.blob.size / 1024 / 1024).toFixed(2)} MB · ${outW}x${outH}`;
+      $('exportResultWrap').style.display = 'flex';
+      showToast(`导出完成（${speedRatio}x 速），点击「保存到相册」即可保存`);
+    } catch (err) {
+      if (state.exportAbort || err.message === '已取消导出') {
+        $('exportStatusText').textContent = '已取消导出';
+        showToast('已取消导出');
+      } else {
+        $('exportStatusText').textContent = '导出失败：' + err.message;
+        showToast('导出异常：' + err.message, 3600);
+      }
+    } finally {
+      stageCanvas.width = origW;
+      stageCanvas.height = origH;
+      state.exporting = false;
+      state.exportAbort = false;
+      $('btnStartExport').disabled = false;
+      renderFrame(state.currentTime);
+    }
+  }
+
+  async function renderDiagnostics() {
+    const mime = detectBestExportMime();
+    const hasShareFiles = Boolean(navigator.share && navigator.canShare);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    const base = RATIOS[state.ratio];
+    const caps = cachedCaps || await probeWebCodecs(base.w, base.h, 30, 4_800_000);
+    cachedCaps = caps;
+
+    const wcVideoOk = Boolean(caps.videoConfig);
+    const wcAudioOk = Boolean(caps.audioConfig);
+
+    const items = [
+      ['WebCodecs 视频 (H.264)', wcVideoOk ? `支持 (${caps.videoConfig.codec})` : '不支持（走兜底）', wcVideoOk ? 'badge-ok' : 'badge-warn'],
+      ['WebCodecs 音频 (AAC)', wcAudioOk ? `支持 (${caps.audioConfig.sampleRate}Hz)` : '不支持（含音频自动兜底）', wcAudioOk ? 'badge-ok' : 'badge-warn'],
+      ['MediaRecorder 兜底封装', mime ? (mime.includes('mp4') ? '原生 MP4' : 'WebM') : '不支持', mime ? 'badge-ok' : 'badge-err'],
+      ['iPhone 相册直存 (Web Share)', hasShareFiles ? '支持' : '仅普通下载', hasShareFiles ? 'badge-ok' : 'badge-warn'],
+      ['AI 异步视频流式入轨', state.workerUrl ? '已配置网关' : '待填入 Worker', state.workerUrl ? 'badge-ok' : 'badge-warn'],
+      ['实时/离线 FFT 频谱引擎', '双模 512pt FFT 就绪', 'badge-ok'],
+      ['自定义特效持久化', `已存 ${state.customFxList.length} 套`, 'badge-ok'],
+      ['PWA 独立全屏模式', isStandalone ? '已添加到主屏幕' : 'Safari 浏览器内', isStandalone ? 'badge-ok' : 'badge-warn']
+    ];
+    $('diagList').innerHTML = items.map(([k, v, cls]) => `<div class="diag-item"><span>${k}</span><span class="${cls}">${v}</span></div>`).join('');
+
+    if (wcVideoOk && wcAudioOk) {
+      $('exportCodecInfo').textContent = `⚡ 已命中全离线极速模式：WebCodecs (${caps.videoConfig.codec} + AAC) + mp4-muxer，导出速度不受实时播放限制，完全无水印。`;
+    } else if (wcVideoOk && !wcAudioOk) {
+      $('exportCodecInfo').textContent = `⚠ 检测到支持 WebCodecs 视频但不支持 AAC 音频编码（常见于 Safari 18 及以下）：无声工程走 WebCodecs 极速导出；有声音工程在「自动优选」下将无缝切换 MediaRecorder 保留完整声音。`;
+    } else {
+      $('exportCodecInfo').textContent = mime
+        ? `当前设备不支持 WebCodecs H.264，自动启用 MediaRecorder 兜底（${mime}）。`
+        : '警告：当前环境未检测到可用视频编码器，请升级至新版 Safari 或 Chrome。';
+    }
+  }
+
+  $('btnDemo').onclick = generateDemoProject;
+  $('btnSaveDraft').onclick = saveDraftToIDB;
+  $('btnJobHud').onclick = () => { if (state.activeTab !== 'ai') openTab('ai'); };
+  $('btnScopeToggle').onclick = () => {
+    state.showScope = !state.showScope; $('scopeBox').classList.toggle('show', state.showScope);
+    $('btnScopeToggle').classList.toggle('accent', state.showScope); if (state.showScope) drawLiveScopes();
+  };
+  $('btnRatio').onclick = () => {
+    const keys = Object.keys(RATIOS); state.ratio = keys[(keys.indexOf(state.ratio) + 1) % keys.length];
+    cachedCaps = null; syncCanvasRatio(); snapshot(); renderDrawer(); renderFrame(state.currentTime);
+  };
+  $('btnPlay').onclick = () => { if (state.playing) stopPlayback(); else startPlayback(false); };
+  $('btnSplit').onclick = splitSelectedClip;
+  $('btnDelete').onclick = deleteSelectedClip;
+  $('btnUndo').onclick = () => { if (historyStack.past.length <= 1) return; historyStack.future.push(historyStack.past.pop()); applySnapshot(historyStack.past[historyStack.past.length - 1]); };
+  $('btnRedo').onclick = () => { if (!historyStack.future.length) return; const next = historyStack.future.pop(); historyStack.past.push(next); applySnapshot(next); };
+  $('zoomSlider').oninput = (e) => { state.zoom = Number(e.target.value); renderTimeline(); };
+  document.querySelectorAll('.dock-item').forEach(btn => { btn.onclick = () => openTab(btn.dataset.tab); });
+
+  $('inputMainMedia').onchange = async (e) => {
+    const files = Array.from(e.target.files || []); e.target.value = ''; if (!files.length) return;
+    showToast(`正在导入 ${files.length} 个素材...`);
+    for (const f of files) {
+      try {
+        const asset = await registerBlobAsset(f, f.type.startsWith('image/') ? 'image' : 'video', f.name);
+        const c = createDefaultClip({ track: 'video', assetId: asset.id, name: f.name.replace(/\.[^.]+$/, ''), start: Number(getTrackEnd('video').toFixed(2)), duration: Number(Math.min(asset.duration, 60).toFixed(2)) });
+        state.clips.push(c); state.selectedId = c.id;
+      } catch (_) { showToast(`导入 ${f.name} 失败`); }
+    }
+    snapshot(); renderTimeline(); renderDrawer(); renderFrame(state.currentTime); showToast('主轨素材导入完成');
+  };
+
+  $('inputPipMedia').onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    const asset = await registerBlobAsset(f, f.type.startsWith('image/') ? 'image' : 'video', f.name);
+    const c = createDefaultClip({ track: 'pip', assetId: asset.id, name: '画中画:' + f.name.slice(0, 8), start: Number(state.currentTime.toFixed(2)), duration: Number(Math.min(asset.duration, 30).toFixed(2)), transform: { x: 0, y: 0, scale: 0.55, rotate: 0, opacity: 1 } });
+    state.clips.push(c); state.selectedId = c.id; snapshot(); renderTimeline(); renderDrawer(); renderFrame(state.currentTime);
+    showToast('已加入画中画轨');
+  };
+
+  $('inputAudioMedia').onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    showToast('正在解析音频波形与节拍...');
+    try {
+      const asset = await registerBlobAsset(f, 'audio', f.name);
+      const c = createDefaultClip({ track: 'audio', assetId: asset.id, name: f.name.replace(/\.[^.]+$/, ''), start: 0, duration: Number(asset.duration.toFixed(2)) });
+      state.clips.push(c); state.beats = detectBeatsFromBuffer(asset.audioBuffer, 0); state.selectedId = c.id;
+      snapshot(); renderTimeline(); renderDrawer(); showToast(`音频已导入，识别到 ${state.beats.length} 个节拍点`);
+    } catch (_) { showToast('音频解码失败'); }
+  };
+
+  $('inputLutFile').onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    const lut = parseCubeLUT(await f.text(), f.name); if (!lut) { showToast('无法解析该 .cube LUT'); return; }
+    state.lut = lut; renderDrawer(); renderFrame(state.currentTime); showToast(`已加载 ${lut.size}³ LUT`);
+  };
+
+  $('inputI2vRef').onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      state.i2vImage = { dataUrl: compressSourceToDataUrl(img, 1280, 0.86), label: f.name.slice(0, 16) };
+      URL.revokeObjectURL(url); renderDrawer(); showToast('首帧参考图已压缩就绪');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); showToast('读取首帧图片失败'); };
+    img.src = url;
+  };
+
+  $('inputTemplateJson').onchange = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    try {
+      const tpl = JSON.parse(await f.text()); if (!Array.isArray(tpl.slots)) throw new Error('无效模板格式');
+      const existingVids = state.clips.filter(c => c.track === 'video');
+      state.ratio = tpl.ratio || state.ratio; state.beats = tpl.beats || []; let vIdx = 0;
+      state.clips = tpl.slots.map(s => {
+        const c = createDefaultClip(s);
+        if (c.track === 'video' && existingVids.length) { c.assetId = existingVids[vIdx % existingVids.length].assetId; vIdx++; }
+        return c;
+      }).filter(c => c.track === 'text' || c.assetId);
+      if (Array.isArray(tpl.customFx)) {
+        for (const fx of tpl.customFx) {
+          if (!fx.code) continue;
+          try { const id = uid('cfx'); compiledFxMap.set(id, compileCustomFx(fx.code)); state.customFxList.push({ id, name: fx.name || '模板特效', code: fx.code, enabled: true }); } catch (_) {}
+        }
+        saveCustomFxStorage();
+      }
+      syncCanvasRatio(); snapshot(); renderTimeline(); renderDrawer(); renderFrame(0); showToast('剪同款模板已套用');
+    } catch (err) { showToast('模板导入失败：' + err.message); }
+  };
+
+  $('btnOpenExport').onclick = () => { $('exportModal').classList.add('show'); renderDiagnostics(); };
+  $('btnCloseExport').onclick = () => { if (!state.exporting) $('exportModal').classList.remove('show'); };
+  $('btnStartExport').onclick = startRealExport;
+  $('btnCancelExport').onclick = () => { if (state.exporting) state.exportAbort = true; };
+
+  $('btnShareToPhotos').onclick = async () => {
+    if (!lastExportedFile) return;
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [lastExportedFile] })) {
+        await navigator.share({ files: [lastExportedFile], title: '影界 Pro 导出视频' });
+      } else { showToast('当前浏览器不支持系统共享菜单，已切换为直接下载'); $('btnDownloadFile').click(); }
+    } catch (err) { if (err.name !== 'AbortError') showToast('唤起共享失败，请点「直接下载」'); }
+  };
+
+  $('btnDownloadFile').onclick = () => {
+    if (!lastExportedUrl || !lastExportedFile) return;
+    const a = document.createElement('a'); a.href = lastExportedUrl; a.download = lastExportedFile.name; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  $('btnSettings').onclick = () => {
+    $('cfgWorkerUrl').value = state.workerUrl; $('cfgWorkerToken').value = state.workerToken;
+    $('settingsModal').classList.add('show'); renderDiagnostics();
+  };
+  $('btnCloseSettings').onclick = () => $('settingsModal').classList.remove('show');
+
+  $('btnSaveWorkerCfg').onclick = () => {
+    state.workerUrl = $('cfgWorkerUrl').value.trim(); state.workerToken = $('cfgWorkerToken').value.trim();
+    localStorage.setItem('yj_worker_url', state.workerUrl); localStorage.setItem('yj_worker_token', state.workerToken);
+    renderDrawer(); showToast('Cloudflare Worker 配置已保存');
+  };
+
+  $('btnTestWorker').onclick = async () => {
+    const url = $('cfgWorkerUrl').value.trim(); if (!url) { showToast('请先填写 Worker 地址'); return; }
+    try {
+      const res = await fetch(url.replace(/\/$/, '') + '/api/health', { headers: workerHeaders(false) });
+      const data = await res.json();
+      if (res.ok && data.ok) showToast(`连接成功！视频模型：${(data.videoT2vModel || '').split('/').pop()}`);
+      else showToast('网关返回异常：' + (data.error || res.status));
+    } catch (_) { showToast('无法连接到 Worker，请检查地址与跨域设置'); }
+  };
+
+  $('btnLoadDraft').onclick = async () => { $('settingsModal').classList.remove('show'); await loadDraftFromIDB(); };
+  $('btnClearDraft').onclick = () => {
+    stopPlayback(); state.clips = []; state.beats = []; state.lut = null; state.selectedId = null; state.currentTime = 0;
+    snapshot(); renderTimeline(); renderDrawer(); renderFrame(0); $('settingsModal').classList.remove('show'); showToast('已清空当前工程');
+  };
+
+  loadCustomFxStorage();
+  syncCanvasRatio();
+  snapshot();
+  renderTimeline();
+  renderFrame(0);
+})();
+</script>
+
+<script>
+(() => {
+  /* 1. 为 iOS 主屏幕生成 180x180 实底 PNG 图标（规避 Safari 不认 SVG 图标的问题） */
+  try {
+    const c = document.createElement('canvas');
+    c.width = 180;
+    c.height = 180;
+    const ctx = c.getContext('2d');
+
+    const bg = ctx.createLinearGradient(0, 0, 180, 180);
+    bg.addColorStop(0, '#0b0e18');
+    bg.addColorStop(1, '#171b2e');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 180, 180);
+
+    const neon = ctx.createLinearGradient(24, 24, 156, 156);
+    neon.addColorStop(0, '#00e5ff');
+    neon.addColorStop(0.55, '#7c5cff');
+    neon.addColorStop(1, '#ff2a85');
+
+    ctx.strokeStyle = neon;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(90, 90, 58, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(90, 90, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = neon;
+    ctx.beginPath();
+    ctx.moveTo(78, 64);
+    ctx.lineTo(120, 90);
+    ctx.lineTo(78, 116);
+    ctx.closePath();
+    ctx.fill();
+
+    const link = document.getElementById('iosTouchIcon');
+    if (link) link.href = c.toDataURL('image/png');
+  } catch (_) {}
+
+  /* 2. 注册 Service Worker 与新版静默检测提示 */
+  if (!('serviceWorker' in navigator)) return;
+
+  function showUpdateBanner(worker) {
+    if (document.getElementById('pwaUpdateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'pwaUpdateBar';
+    bar.style.cssText = [
+      'position:fixed',
+      'left:50%',
+      'bottom:calc(env(safe-area-inset-bottom, 0px) + 74px)',
+      'transform:translateX(-50%)',
+      'background:rgba(16,20,32,0.94)',
+      'backdrop-filter:blur(16px)',
+      '-webkit-backdrop-filter:blur(16px)',
+      'border:1px solid rgba(0,229,255,0.55)',
+      'color:#f3f5fa',
+      'padding:8px 12px',
+      'border-radius:999px',
+      'display:flex',
+      'align-items:center',
+      'gap:10px',
+      'font-size:12px',
+      'font-weight:600',
+      'z-index:95',
+      'box-shadow:0 8px 28px rgba(0,0,0,0.55)'
+    ].join(';');
+    bar.innerHTML = '<span>✨ 发现影界 Pro 新版本</span><button id="pwaReloadBtn" style="border:none;background:linear-gradient(135deg,#00d2ff,#6b5bff);color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;">立即更新</button>';
+    document.body.appendChild(bar);
+    document.getElementById('pwaReloadBtn').onclick = () => {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    };
+  }
+
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showUpdateBanner(reg.waiting);
+      }
+
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showUpdateBanner(nw);
+          }
+        });
+      });
+    } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>
